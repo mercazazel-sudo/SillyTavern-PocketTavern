@@ -383,3 +383,24 @@ body.mt-on.mt-nav-top .mt-panel { padding-bottom: calc(12px + env(safe-area-inse
 /* конверт и в «Техно» без плашки и рамки */
 body.mt-on.mt-theme-tech #send_but { border: 0; clip-path: none; }
 body.mt-on #clickSlidersTips { padding-right: 30px; box-sizing: border-box; }
+
+/* ── «Техно»: пиксельный шрифт в заголовках и глитч на крупном ── */
+body.mt-on.mt-theme-tech { --mt-head: 'Tiny5', monospace; --mt-g1: #ff2a9d; --mt-g2: var(--mt-accent); }
+/* второй цвет считается от акцента палитры; старым браузерам остаётся малиновый */
+@supports (color: oklch(from red l c h)) {
+  body.mt-on.mt-theme-tech { --mt-g1: oklch(from var(--mt-accent) 0.66 0.27 calc(h + 155)); }
+}
+body.mt-on.mt-theme-tech #mt-top h2 { font-size: 22px; }
+body.mt-on.mt-theme-tech :is(.mt-label, .mt-fold) { font-size: 18px; text-transform: uppercase; }
+body.mt-on.mt-theme-tech :is(.mt-card b, .mt-now b, .mt-tile b, .mt-ext b, .mt-entry-open b, #chat .name_text, .mt-card2 h4) { font-size: 19px; }
+body.mt-on.mt-theme-tech :is(.mt-sheet-head b, .mt-chat-head b, .mt-hero h3) { font-size: 24px; }
+body.mt-on.mt-theme-tech :is(.mt-crumb b, .mt-sub-head b, .mt-pal-head b) { font-size: 21px; }
+body.mt-on.mt-theme-tech #mt-page .mt-cta { font-size: 20px; text-transform: uppercase; box-shadow: inset 3px 0 0 var(--mt-g1), inset -3px 0 0 var(--mt-g2); }
+body.mt-on.mt-theme-tech #mt-page .mt-tabs button { font-size: 17px; }
+body.mt-on.mt-theme-tech :is(#mt-top h2, .mt-sheet-head b, .mt-chat-head b, .mt-hero h3) { text-shadow: -2px 0 var(--mt-g1), 2px 0 var(--mt-g2) !important; }
+body.mt-on.mt-theme-tech .mt-ava { box-shadow: -2px 0 0 var(--mt-g1), 2px 0 0 var(--mt-g2); }
+body.mt-on.mt-theme-tech #mt-page :is(.mt-card, .mt-tile), body.mt-on.mt-theme-tech .mt-menu-tile { box-shadow: inset 2px 0 0 var(--mt-g1), inset -2px 0 0 var(--mt-g2); }
+body.mt-on.mt-theme-tech .mt-menu-tile { font-size: 18px; }
+body.mt-on .mt-look-tech i, body.mt-on .mt-look-tech em { font-family: 'Tiny5', monospace !important; }
+/* на нижней панели только значки */
+body.mt-on #mt-nav button svg { width: 27px; height: 27px; }

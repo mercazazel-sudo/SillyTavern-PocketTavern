@@ -62,7 +62,7 @@ export function startShell(doc) {
 
   const fonts = doc.createElement('link');
   fonts.rel = 'stylesheet';
-  fonts.href = 'https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya:ital,wght@0,400;0,700;1,400&family=Exo+2:ital,wght@0,400;0,600;1,400&family=Russo+One&display=swap';
+  fonts.href = 'https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya:ital,wght@0,400;0,700;1,400&family=Exo+2:ital,wght@0,400;0,600;1,400&family=Russo+One&family=Tiny5&display=swap';
   doc.head.append(fonts);
   off.push(() => fonts.remove());
   body.classList.add('mt-on');
@@ -115,7 +115,7 @@ export function startShell(doc) {
     const inMenu = (state.sheet && !['char', 'persona', 'folder'].includes(state.sheet)) || (state.view === 'sub' && state.sub.kind === 'ext');
     const current = inMenu ? 'menu' : state.view === 'sub' ? (['chats', 'links'].includes(state.sub.kind) ? 'chat' : 'people') : state.view;
     nav.innerHTML = [['home', 'Главная'], ['chat', 'Чат'], ['people', 'Библиотека'], ['menu', 'Меню']]
-      .map(([key, label]) => `<button type="button" data-nav="${key}"${key === current ? ' aria-current="page"' : ''}>${svg(key)}<span>${label}</span></button>`).join('');
+      .map(([key, label]) => `<button type="button" data-nav="${key}" aria-label="${label}"${key === current ? ' aria-current="page"' : ''}>${svg(key)}</button>`).join('');
   };
 
   // ── главная ──
