@@ -38,6 +38,7 @@ const TABS = {
 const MAIN_SETTINGS = ['rm_api_block', 'left-nav-panel', 'AdvancedFormatting', 'user-settings-block'];
 const NAV_KEY = 'mt_nav';   // где нижняя панель: bottom | top
 const AVA_SIZES = [['small', 'Маленькие'], ['big', 'Крупные']];   // аватарки у сообщений
+const NAV_PLACES = [['bottom', 'Внизу'], ['top', 'Вверху']];
 const MENU_TILES = [['menu-main', 'Основные настройки', 'fa-sliders'], ['extensions', 'Расширения', 'fa-cubes'], ['background', 'Фон', 'fa-image'], ['menu-look', 'Внешний вид', 'fa-palette']];
 
 const button = (act, icon, label) => `<button type="button" class="mt-ico" data-act="${act}" aria-label="${label}">${svg(icon)}</button>`;
@@ -236,6 +237,9 @@ export function startShell(doc) {
     renderSheet();
     for (const [sel, top_] of places) { const el = sheet.querySelector(sel); if (el) el.scrollTop = top_; }
   };
+  // выбор одного из двух тумблерами: включён всегда ровно один
+  const choice = (title, list, attr, current) => subHead(title, 'menu-look') + list.map(([key, label]) =>
+    `<button type="button" class="mt-row" role="switch" aria-checked="${key === current}" ${attr}="${key}"><span>${label}</span><em class="mt-toggle" aria-hidden="true"></em></button>`).join('');
   const renderSheet = () => {
     if (state.sheet !== 'palette') pal.leaveConstructor();
     sheet.hidden = !state.sheet;
@@ -271,8 +275,8 @@ export function startShell(doc) {
         + row('data-act="nav-place"', 'Положение меню', navTop() ? 'вверху' : 'внизу');
     }
     else if (state.sheet === 'theme') rows = subHead('Тема', 'menu-look') + pal.themeHtml();
-    else if (state.sheet === 'chat-ava') rows = subHead('Вид аватарок в чате', 'menu-look') + AVA_SIZES.map(([key, label]) =>
-      `<button type="button" class="mt-row" role="switch" aria-checked="${(key === 'big') === bigAva()}" data-avasize="${key}"><span>${label}</span><em class="mt-toggle" aria-hidden="true"></em></button>`).join('');
+    else if (state.sheet === 'chat-ava') rows = choice('Вид аватарок в чате', AVA_SIZES, 'data-avasize', bigAva() ? 'big' : 'small');
+    else if (state.sheet === 'nav-place') rows = choice('Положение меню', NAV_PLACES, 'data-navpos', navTop() ? 'top' : 'bottom');
     else {
       rows = `<div class="mt-menu">${MENU_TILES.map(([act, label, icon]) =>
         `<button type="button" class="mt-menu-tile" data-act="${act}"><i class="fa-solid ${icon}" aria-hidden="true"></i><span>${label}</span></button>`).join('')}</div>`;
@@ -408,11 +412,7 @@ export function startShell(doc) {
     'menu-look': () => { state.sheet = 'menu-look'; renderSheet(); },
     'theme': () => { state.sheet = 'theme'; renderSheet(); },
     'chat-ava': () => { state.sheet = 'chat-ava'; renderSheet(); },
-    'nav-place': () => {
-      localStorage.setItem(NAV_KEY, navTop() ? 'bottom' : 'top');
-      body.classList.toggle('mt-nav-top', navTop());
-      renderSheet();
-    },
+    'nav-place': () => { state.sheet = 'nav-place'; renderSheet(); },
     'sharp': () => {
       const at = sheet.querySelector('.mt-panel').scrollTop;
       sharp.toggle();
@@ -451,6 +451,11 @@ export function startShell(doc) {
     else if (d.act) actions[d.act]?.(el);
     else if (d.drawer) { state.sub?.flush?.(); closeDrawers(); state.sheet = ''; renderSheet(); toggleDrawer(d.drawer); }
     else if (d.theme) { pal.setTheme(d.theme); renderSheet(); }
+    else if (d.navpos) {
+      localStorage.setItem(NAV_KEY, d.navpos);
+      body.classList.toggle('mt-nav-top', navTop());
+      renderSheet();
+    }
     else if (d.avasize) {
       localStorage.setItem(BIG_AVA_KEY, d.avasize === 'big' ? '1' : '0');
       body.classList.toggle('mt-big-ava', bigAva());
