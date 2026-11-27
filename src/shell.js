@@ -112,7 +112,7 @@ export function startShell(doc) {
       const name = c.groupId ? c.groups.find(g => g.id === c.groupId)?.name : ch?.name;
       const me = currentPersona();
       const mine = me ? `<button type="button" class="mt-ico mt-me" data-act="persona-sheet" aria-label="Твоя персона: ${esc(me.name)}">${ava('persona', me.id, me.name)}</button>` : '';
-      top.innerHTML = `${button('leave-chat', 'back', 'Назад')}${ch ? ava('avatar', ch.avatar, ch.name) : ''}<h2>${esc(name ?? 'Чат')}</h2>${mine}`;
+      top.innerHTML = `${button('leave-chat', 'back', 'Назад')}${ch ? ava('avatar', ch.avatar, ch.name) : ''}<h2>${esc(name ?? 'Чат')}</h2>${mine}${button('top-menu', 'menu', 'Меню')}`;
     } else if (state.view === 'people') {
       top.innerHTML = `<h2>${state.fresh ? 'С кем новый чат' : 'Библиотека'}</h2>${button('create', 'plus', TABS[state.tab].add)}`;
     } else {
@@ -327,7 +327,7 @@ export function startShell(doc) {
     const from = state.view;
     const tab = { lore: 'lore', persona: 'personas', ext: '', chats: from === 'home' ? '' : 'chars', card: 'chars', links: from === 'chat' ? '' : 'chars' }[kind];
     // куда уходим со страницы: в свою вкладку библиотеки, а из расширений — на главную
-    const back = kind === 'links' && from === 'chat' ? 'chat' : '';
+    const back = ['links', 'ext'].includes(kind) && from === 'chat' ? 'chat' : '';
     const close = ({ drawer, view } = {}) => { if (view || back) go(view || back); else if (tab) go('people', { tab }); else go('home'); if (drawer) toggleDrawer(drawer); };
     // родной редактор карточки работает только с открытым персонажем: открываем его и показываем форму
     const native = async avatar => {
@@ -409,6 +409,8 @@ export function startShell(doc) {
     'new-chat': () => go('people', { fresh: true }),
     'palette': () => { state.sheet = 'palette'; renderSheet(); },
     'menu': () => { state.sheet = 'menu'; renderSheet(); },
+    // то же «Меню», что на панели: в чате панели нет, поэтому кнопка в шапке
+    'top-menu': () => { state.sheet = state.sheet && state.sheet !== 'persona' ? '' : 'menu'; renderSheet(); },
     'menu-main': () => { state.sheet = 'menu-main'; renderSheet(); },
     'menu-look': () => { state.sheet = 'menu-look'; renderSheet(); },
     'theme': () => { state.sheet = 'theme'; renderSheet(); },
