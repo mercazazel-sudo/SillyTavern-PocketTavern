@@ -176,7 +176,7 @@ body.mt-on :is(#options, #extensionsMenu) { position: fixed !important; inset: a
 /* на главной и в списке персонажей чат под нашей страницей не должен ловить фокус */
 body.mt-on:not([data-mt-view="chat"]) #sheld { visibility: hidden; }
 
-/* ── меню чата: расширения внутри, пункты под палец ── */
+/* ── меню чата: расширения внутри ── */
 body.mt-on #options #extensionsMenu { display: block !important; position: static !important; inset: auto !important; transform: none !important; opacity: 1 !important;
   width: 100% !important; max-height: none; overflow: visible; margin: 0; padding: 0; background: none; border: 0; border-top: 1px solid var(--mt-line); border-radius: 0; box-shadow: none; }
 body.mt-on #options .options-content > a, body.mt-on #options #extensionsMenu .list-group-item { min-height: 44px; align-items: center; }
