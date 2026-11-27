@@ -450,3 +450,6 @@ body.mt-on #leftSendForm, body.mt-on #rightSendForm { flex: 0 1 auto; flex-wrap:
 body.mt-on #leftSendForm { min-width: 44px; max-width: min(92px, 28vw); }
 body.mt-on #rightSendForm { min-width: 50px; max-width: min(100px, 30vw); justify-content: flex-end; }
 body.mt-on #send_textarea { flex: 1 1 0 !important; min-width: 96px; width: auto; }
+
+body.mt-on .mt-link-name { flex: 1; min-width: 0; display: flex; align-items: center; min-height: 44px; padding: 6px 10px; border: 1px solid var(--mt-line); border-radius: 6px; overflow-wrap: anywhere; }
+body.mt-on.mt-theme-tech .mt-link-name { border-radius: 0; }

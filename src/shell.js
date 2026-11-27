@@ -259,7 +259,7 @@ export function startShell(doc) {
     else if (state.sheet === 'char') {
       const ch = st.ctx().characters.find(c => c.avatar === state.charId);
       rows = ch ? `<div class="mt-sheet-head">${ava('avatar', ch.avatar, ch.name)}<b>${esc(ch.name)}</b></div>`
-        + row('data-charact="chat"', 'Открыть чат') + row(`data-chats="${esc(ch.avatar)}"`, 'Все чаты') + row('data-charact="new"', 'Новый чат') + row(`data-card="${esc(ch.avatar)}"`, 'Редактировать карточку') + row(`data-links="${esc(ch.avatar)}"`, 'Лорбуки') + row('data-export="png"', 'Экспорт в PNG') + row('data-export="json"', 'Экспорт в JSON') : '';
+        + row('data-charact="chat"', 'Открыть чат') + row(`data-chats="${esc(ch.avatar)}"`, 'Все чаты') + row('data-charact="new"', 'Новый чат') + row(`data-card="${esc(ch.avatar)}"`, 'Редактировать карточку') + row(`data-links="${esc(ch.avatar)}"`, 'Лорбуки') : '';
     }
     else if (state.sheet === 'folder') {
       rows = `<div class="mt-label">В папку «${esc(state.folder)}»</div>` + (state.books ?? []).map(book => {
@@ -495,12 +495,6 @@ export function startShell(doc) {
     }
     else if (d.personaPage) openSub('persona', d.personaPage);
     else if (d.charact) characterAction(d.charact);
-    else if (d.export) {
-      const avatar = state.charId;
-      state.sheet = '';
-      renderSheet();
-      st.attempt('выгрузить карточку', () => st.exportCharacter(avatar, d.export));
-    }
     else if (d.chats) { state.sheet = ''; renderSheet(); openSub('chats', d.chats); }
     else if (d.card) { state.sheet = ''; renderSheet(); openSub('card', d.card); }
     else if (d.links) { state.sheet = ''; renderSheet(); openSub('links', d.links); }

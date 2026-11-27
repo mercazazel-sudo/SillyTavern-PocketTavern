@@ -4,10 +4,11 @@
  */
 import * as st from './st.js';
 import { prepare } from './identity.js';
-import { esc } from './ui.js';
+import * as links from './links.js';
+import { esc, options } from './ui.js';
 
-const blankChar = () => ({ name: '', description: '', first_mes: '', personality: '', scenario: '', mes_example: '', system_prompt: '', post_history_instructions: '', creator_notes: '', tags: '', file: null, preview: '', more: false });
-const blankPersona = () => ({ name: '', title: '', description: '', file: null, preview: '' });
+const blankChar = () => ({ name: '', description: '', first_mes: '', personality: '', scenario: '', mes_example: '', system_prompt: '', post_history_instructions: '', creator_notes: '', tags: '', world: '', extra: [], file: null, preview: '', more: false });
+const blankPersona = () => ({ name: '', title: '', description: '', lorebook: '', file: null, preview: '' });
 let charDraft = blankChar();
 let personaDraft = blankPersona();
 const creating = new Set();   // общий для всех открытий страницы: второе «Создать» не сделает двойника
@@ -31,6 +32,17 @@ function choose(draft, target) {
 }
 const drop = draft => { if (draft.preview) URL.revokeObjectURL(draft.preview); };
 
+const books = () => st.ctx().getWorldInfoNames();
+// книгу могли удалить или переименовать, пока черновик ждал
+const known = name => (books().includes(name) ? name : '');
+const extras = draft => draft.extra.filter(name => known(name) && name !== draft.world);
+const picker = (key, label, value, first, list) => `<label class="mt-block"><span>${label}</span><select class="text_pole" data-field="${key}">${options([['', first], ...list.map(b => [b, b])], value)}</select></label>`;
+const charBooks = d => `<section class="mt-card2"><h4>Лорбуки</h4>
+  ${picker('world', 'Основной', known(d.world), 'Не подключён', books())}
+  ${picker('extra', 'Дополнительные', '', 'Добавить лорбук', books().filter(b => b !== d.world && !d.extra.includes(b)))}
+  ${extras(d).map(book => `<div class="mt-link"><span class="mt-link-name">${esc(book)}</span>
+    <button type="button" class="mt-link-x" data-sub="unlink" data-book-name="${esc(book)}" aria-label="Отключить ${esc(book)}">×</button></div>`).join('')}</section>`;
+
 /** Общая часть обеих страниц. */
 function page({ kind, title, draft, body, create, done, native, redraw }) {
   let alive = true;
@@ -42,6 +54,7 @@ function page({ kind, title, draft, body, create, done, native, redraw }) {
     async click(el) {
       const { sub } = el.dataset;
       if (sub === 'more') { draft().more = !draft().more; redraw(); }
+      else if (sub === 'unlink') { draft().extra = draft().extra.filter(b => b !== el.dataset.bookName); redraw(); }
       else if (sub === 'native') native();
       else if (sub === 'create') {
         if (creating.has(kind)) { globalThis.toastr?.info?.('Уже создаю.'); return; }
@@ -56,9 +69,14 @@ function page({ kind, title, draft, body, create, done, native, redraw }) {
     },
     input(target) {
       const field = target.dataset.field;
-      if (field && field !== 'file') draft()[field] = target.value;
+      if (field && field !== 'file' && field !== 'extra') draft()[field] = target.value;
     },
-    change(target) { if (target.dataset.field === 'file' && choose(draft(), target)) redraw(); },
+    change(target) {
+      const { field } = target.dataset;
+      if (field === 'file') { if (choose(draft(), target)) redraw(); }
+      else if (field === 'world') { draft().world = target.value; redraw(); }
+      else if (field === 'extra' && target.value) { draft().extra = [...new Set([...draft().extra, target.value])]; redraw(); }
+    },
     leave() { alive = false; },
   };
 }
@@ -74,12 +92,16 @@ async function makeCharacter() {
   for (const [key] of [...MAIN, ...MORE]) form.append(key, d[key]);
   form.append('fav', 'false');
   form.append('tags', d.tags);
+  form.append('world', known(d.world));
+  const extraBooks = extras(d);
   if (d.file) form.append('avatar', await prepare(d.file));
   const res = await fetch('/api/characters/create', { method: 'POST', headers: st.ctx().getRequestHeaders({ omitContentType: true }), body: form });
   if (!res.ok) throw new Error(`сервер не создал персонажа (HTTP ${res.status}).`);
   const avatar = await res.text();
   drop(d);
   charDraft = blankChar();
+  // дополнительные книги Таверна хранит по имени файла, поэтому только после создания
+  for (const book of extraBooks) await st.attempt('подключить лорбук', () => links.setExtraBook(avatar, book, true));
   const { getCharacters } = await import('/script.js');
   await getCharacters();
   if (!st.ctx().characters.some(ch => ch.avatar === avatar)) throw new Error('персонаж создан, но не появился в списке: обнови страницу.');
@@ -102,6 +124,7 @@ export function newCharPage(_, { redraw, open, close }) {
     body: d => `<section class="mt-card2 mt-hero">${portrait(d)}</section>
       <section class="mt-card2">${line(d, 'name', 'Имя')}${line(d, 'tags', 'Теги через запятую')}</section>
       ${MAIN.map(field => `<section class="mt-card2">${area(d, field)}</section>`).join('')}
+      ${charBooks(d)}
       <section class="mt-card2"><button type="button" class="mt-fold" data-sub="more" aria-expanded="${d.more}"><span>Дополнительные поля</span><i class="fa-solid fa-chevron-${d.more ? 'up' : 'down'}" aria-hidden="true"></i></button>
         ${d.more ? MORE.map(field => area(d, field)).join('') : ''}</section>`,
   });
@@ -121,8 +144,10 @@ async function makePersona() {
   if (!res.ok) throw new Error(`сервер не принял картинку (HTTP ${res.status}).`);
   const personas = await import('/scripts/personas.js');
   await personas.initPersona(id, name, d.description, d.title.trim());
+  const book = known(d.lorebook);
   drop(d);
   personaDraft = blankPersona();
+  if (book) await st.attempt('подключить лорбук', () => links.setPersonaBook(id, book));
   await personas.getUserAvatars(true, id);
   return id;
 }
@@ -138,6 +163,7 @@ export function newPersonaPage(_, { redraw, open, close }) {
     done: id => open('persona', id),
     body: d => `<section class="mt-card2 mt-hero">${portrait(d)}</section>
       <section class="mt-card2">${line(d, 'name', 'Имя')}${line(d, 'title', 'Подпись (только для тебя)', 'без подписи')}</section>
-      <section class="mt-card2">${area(d, ['description', 'Описание', 10])}</section>`,
+      <section class="mt-card2">${area(d, ['description', 'Описание', 10])}</section>
+      <section class="mt-card2">${picker('lorebook', 'Лорбук персоны', known(d.lorebook), 'Без лорбука', books())}</section>`,
   });
 }
