@@ -13,6 +13,7 @@ import { linksPage } from './page-links.js';
 import * as pal from './palettes.js';
 import { startSharp } from './sharp.js';
 import { startThumbs } from './thumbs.js';
+import { cover, coverAva } from './covers.js';
 
 
 // родные ящики Таверны: id содержимого → заголовок в нашей шапке
@@ -158,7 +159,7 @@ export function startShell(doc) {
 
     if (state.tab === 'lore') {
       if (state.books === null) return '<p class="mt-empty">Загружаю лорбуки</p>';
-      const tile = (book, note) => `<button type="button" class="mt-tile" data-book="${esc(book.name)}">${letter(book.name)}<b>${esc(book.name)}</b>${note ? `<small>${esc(note)}</small>` : ''}</button>`;
+      const tile = (book, note) => `<button type="button" class="mt-tile" data-book="${esc(book.name)}">${cover(book.name) ? coverAva(book.name, cover(book.name)) : letter(book.name)}<b>${esc(book.name)}</b>${note ? `<small>${esc(note)}</small>` : ''}</button>`;
       const note = (book, withFolder) => [book.active && 'включён', withFolder && shelf.folderOf(book.name)].filter(Boolean).join(' · ');
       // поиск и «Включённые» смотрят сквозь все папки
       if (q || state.filter === 'active') {

@@ -6,6 +6,7 @@ import * as st from './st.js';
 import { confirmed, esc, options, toggle } from './ui.js';
 import { createFolder, folderOf, folders, setFolder } from './folders.js';
 import * as links from './links.js';
+import { coverSection, removeCover, setCover } from './covers.js';
 
 const POSITIONS = [[0, 'Перед описанием персонажа'], [1, 'После описания персонажа'], [2, 'Заметка автора: сверху'], [3, 'Заметка автора: снизу'],
   [4, 'На глубине в чате'], [5, 'Примеры диалога: сверху'], [6, 'Примеры диалога: снизу'], [7, 'В outlet']];
@@ -159,7 +160,7 @@ export function lorePage(book, { redraw, close, scrollTop }) {
       </div>`).join('') || '<p class="mt-empty">Записей нет.</p>';
   };
 
-  const listHtml = () => `${linksHtml()}<section class="mt-card2">
+  const listHtml = () => `${coverSection(book)}${linksHtml()}<section class="mt-card2">
       <label class="mt-block"><span>Папка</span><select class="text_pole" data-field="folder">${options([['', 'Без папки'], ...folders().map(f => [f, f])], folderOf(book))}</select></label>
       <div class="mt-pair"><button type="button" class="mt-plain" data-sub="new-folder">В новую папку</button><button type="button" class="mt-plain" data-sub="export">Экспорт</button></div>
     </section>
@@ -267,6 +268,11 @@ export function lorePage(book, { redraw, close, scrollTop }) {
         delete data.entries[gone];
         await flush(); show(null);
       }
+      else if (sub === 'drop-cover') {
+        if (!await confirmed(`Убрать обложку у «${book}»?`)) return;
+        await removeCover(book);
+        redraw();
+      }
       else if (sub === 'drop-book') {
         if (!await confirmed(`Удалить лорбук «${book}» со всеми записями?`)) return;
         clearTimeout(timer);
@@ -274,6 +280,7 @@ export function lorePage(book, { redraw, close, scrollTop }) {
         if (!await wi.deleteWorldInfo(book)) { queueSave(); throw new Error('Таверна не удалила лорбук'); }
         pending = blank();
         setFolder(book, '');
+        await removeCover(book);
         // родная кнопка удаления ещё и снимает привязки книги у персонажей: повторяем
         const links = wi.world_info.charLore;
         if (links) {
@@ -305,6 +312,11 @@ export function lorePage(book, { redraw, close, scrollTop }) {
       if (field === 'content') countTokens();
     },
     change(target) {
+      if (target.dataset.field === 'cover-file') {
+        const file = target.files?.[0];
+        target.value = '';
+        return file ? setCover(book, file).then(() => redraw()) : undefined;
+      }
       if (target.dataset.field === 'folder') { setFolder(book, target.value); return; }
       if (target.dataset.field?.startsWith('link-')) return target.value ? link(target.dataset.field, target.value, true) : undefined;
       const e = entry();
