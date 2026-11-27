@@ -419,3 +419,6 @@ body.mt-on.mt-theme-tech .mt-thumb-row input[type="range"]::-moz-range-thumb { b
 /* увеличенная картинка не должна вылезать из кружка сообщения */
 body.mt-on #chat .mesAvatarWrapper .avatar { overflow: hidden; border-radius: 50%; }
 body.mt-on.mt-theme-tech #chat .mesAvatarWrapper .avatar { overflow: hidden; }
+/* «Чаты» рядом с карточкой: квадрат, высота у пары общая */
+body.mt-on #mt-page .mt-recent .mt-card { height: 76px; }
+body.mt-on #mt-page .mt-recent .mt-all { width: 76px; height: 76px; }
