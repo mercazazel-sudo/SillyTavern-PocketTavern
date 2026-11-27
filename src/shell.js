@@ -674,11 +674,15 @@ export function startShell(doc) {
     else if (state.view === 'sub') actions['sub-back']();
     else if (state.view === 'people' && state.folder) actions['folder-close']();
     else if (state.view !== 'home') go('home');
+    else st.attempt('закрыть Таверну', askExit);
   };
-  const back = startBackButton(window, {
-    canBack: () => state.view !== 'home' || !!state.sheet || !!openDrawerId() || !!popup() || !!zoomed() || chatMenu.isOpen(),
-    step: stepBack,
-  });
+  // «защита от дураков»: с главной уходим только после «Да»
+  const askExit = async () => {
+    if (!await confirmed('Вы хотите закрыть Таверну?')) return;
+    // саму вкладку страница закрыть не может, браузер этого не даёт
+    back.leave(() => globalThis.toastr?.info?.('Нажми «назад» ещё раз, чтобы выйти.'));
+  };
+  const back = startBackButton(window, { step: stepBack });
   off.push(() => back.stop());
 
   render();
