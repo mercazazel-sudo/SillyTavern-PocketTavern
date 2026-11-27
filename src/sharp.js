@@ -8,6 +8,7 @@ import { report } from './st.js';
 import * as thumbs from './thumbs.js';
 
 const KEY = 'mt_sharp';
+export const BIG_AVA_KEY = 'mt_big_ava';   // крупные аватарки в чате: им копии Таверны малы
 const ATTR = 'data-mt-sharp';
 const FOLDERS = { avatar: 'characters', persona: 'User Avatars' };
 
@@ -32,12 +33,13 @@ function original(src) {
 export function startSharp(doc) {
   let observer = null;
   const isOn = () => localStorage.getItem(KEY) === '1';
+  const big = () => localStorage.getItem(BIG_AVA_KEY) === '1';
 
   const sharpen = img => {
     try {
       const src = img.getAttribute('src');
       const next = original(src);
-      if (!next || (!isOn() && !framed(src))) return;
+      if (!next || (!isOn() && !framed(src) && !(big() && img.closest('#chat')))) return;
       img.setAttribute(ATTR, src);
       img.setAttribute('src', next);
     } catch (error) { report('чёткие аватарки', error); }
@@ -72,7 +74,7 @@ export function startSharp(doc) {
   };
 
   // заново: вернуть копии и перевести на оригиналы только то, что сейчас нужно
-  const refresh = () => { disable(); if (isOn() || thumbs.any()) enable(); };
+  const refresh = () => { disable(); if (isOn() || big() || thumbs.any()) enable(); };
   refresh();
 
   return {

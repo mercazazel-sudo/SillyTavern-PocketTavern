@@ -427,3 +427,8 @@ body.mt-on #mt-page .mt-recent .mt-all { width: 76px; height: 76px; }
 body.mt-on .mt-ava.mt-cover, body.mt-on .mt-tile .mt-ava.mt-cover { width: 72px; height: 96px; border-radius: 6px; font-size: 30px; }
 body.mt-on .mt-cover-box .mt-ava.mt-cover { width: 132px; height: 176px; margin: 0 auto 10px; }
 body.mt-on.mt-theme-tech .mt-ava.mt-cover { border-radius: 0; }
+
+/* ── крупные аватарки в чате: портрет в шапке сообщения, текст под ним во всю ширину ── */
+body.mt-on.mt-big-ava #chat .mesAvatarWrapper { width: 72px; }
+body.mt-on.mt-big-ava #chat .mesAvatarWrapper .avatar, body.mt-on.mt-big-ava #chat .mesAvatarWrapper .avatar img { width: 72px; height: 96px; border-radius: 8px; object-fit: cover; }
+body.mt-on.mt-big-ava #chat .ch_name { min-height: 96px; padding-left: 82px; }

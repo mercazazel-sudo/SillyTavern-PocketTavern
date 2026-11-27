@@ -11,7 +11,7 @@ import * as shelf from './folders.js';
 import { cardPage } from './page-card.js';
 import { linksPage } from './page-links.js';
 import * as pal from './palettes.js';
-import { startSharp } from './sharp.js';
+import { BIG_AVA_KEY, startSharp } from './sharp.js';
 import { startThumbs } from './thumbs.js';
 import { cover, coverAva } from './covers.js';
 
@@ -37,6 +37,7 @@ const TABS = {
 // лорбуки и персоны живут в «Библиотеке», в меню их нет
 const MAIN_SETTINGS = ['rm_api_block', 'left-nav-panel', 'AdvancedFormatting', 'user-settings-block'];
 const NAV_KEY = 'mt_nav';   // где нижняя панель: bottom | top
+const AVA_SIZES = [['small', 'Маленькие'], ['big', 'Крупные']];   // аватарки у сообщений
 const MENU_TILES = [['menu-main', 'Основные настройки', 'fa-sliders'], ['extensions', 'Расширения', 'fa-cubes'], ['background', 'Фон', 'fa-image'], ['menu-look', 'Внешний вид', 'fa-palette']];
 
 const button = (act, icon, label) => `<button type="button" class="mt-ico" data-act="${act}" aria-label="${label}">${svg(icon)}</button>`;
@@ -73,7 +74,9 @@ export function startShell(doc) {
   pal.applyPalette();
   const navTop = () => localStorage.getItem(NAV_KEY) === 'top';
   body.classList.toggle('mt-nav-top', navTop());
-  off.push(() => { body.classList.remove('mt-on', 'mt-nav-top'); pal.clearPalette(); delete body.dataset.mtView; });
+  const bigAva = () => localStorage.getItem(BIG_AVA_KEY) === '1';
+  body.classList.toggle('mt-big-ava', bigAva());
+  off.push(() => { body.classList.remove('mt-on', 'mt-nav-top', 'mt-big-ava'); pal.clearPalette(); delete body.dataset.mtView; });
 
   if (body.classList.contains('col-on')) {
     globalThis.toastr?.warning?.('Включён Колизей: две темы мешают друг другу.', 'Pocket Tavern', { timeOut: 8000 });
@@ -261,12 +264,15 @@ export function startShell(doc) {
     else if (state.sheet === 'menu-look') {
       rows = subHead('Внешний вид')
         + row('data-act="chatmenu-setup"', 'Кнопки меню чата')
+        + row('data-act="chat-ava"', 'Вид аватарок в чате', bigAva() ? 'крупные' : 'маленькие')
         + `<button type="button" class="mt-row" role="switch" aria-checked="${sharp.isOn()}" data-act="sharp"><span>Убрать блюр с аватарок</span><em class="mt-toggle" aria-hidden="true"></em></button>`
         + row('data-act="palette"', 'Палитра', pal.currentName())
         + row('data-act="theme"', 'Тема', pal.THEMES[pal.currentTheme()])
         + row('data-act="nav-place"', 'Положение меню', navTop() ? 'вверху' : 'внизу');
     }
     else if (state.sheet === 'theme') rows = subHead('Тема', 'menu-look') + pal.themeHtml();
+    else if (state.sheet === 'chat-ava') rows = subHead('Вид аватарок в чате', 'menu-look') + AVA_SIZES.map(([key, label]) =>
+      `<button type="button" class="mt-row" role="switch" aria-checked="${(key === 'big') === bigAva()}" data-avasize="${key}"><span>${label}</span><em class="mt-toggle" aria-hidden="true"></em></button>`).join('');
     else {
       rows = `<div class="mt-menu">${MENU_TILES.map(([act, label, icon]) =>
         `<button type="button" class="mt-menu-tile" data-act="${act}"><i class="fa-solid ${icon}" aria-hidden="true"></i><span>${label}</span></button>`).join('')}</div>`;
@@ -401,6 +407,7 @@ export function startShell(doc) {
     'menu-main': () => { state.sheet = 'menu-main'; renderSheet(); },
     'menu-look': () => { state.sheet = 'menu-look'; renderSheet(); },
     'theme': () => { state.sheet = 'theme'; renderSheet(); },
+    'chat-ava': () => { state.sheet = 'chat-ava'; renderSheet(); },
     'nav-place': () => {
       localStorage.setItem(NAV_KEY, navTop() ? 'bottom' : 'top');
       body.classList.toggle('mt-nav-top', navTop());
@@ -444,6 +451,12 @@ export function startShell(doc) {
     else if (d.act) actions[d.act]?.(el);
     else if (d.drawer) { state.sub?.flush?.(); closeDrawers(); state.sheet = ''; renderSheet(); toggleDrawer(d.drawer); }
     else if (d.theme) { pal.setTheme(d.theme); renderSheet(); }
+    else if (d.avasize) {
+      localStorage.setItem(BIG_AVA_KEY, d.avasize === 'big' ? '1' : '0');
+      body.classList.toggle('mt-big-ava', bigAva());
+      sharp.refresh();
+      renderSheet();
+    }
     else if (d.pal || d.palact) st.attempt('сменить палитру', async () => {
       if (d.palact === 'remove' && !await confirmed(`Удалить палитру «${pal.currentOwnName()}»?`)) return;
       if (pal.paletteClick(d)) renderSheet();
