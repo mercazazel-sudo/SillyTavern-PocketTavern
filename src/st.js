@@ -102,7 +102,11 @@ export async function recentChats() {
 }
 
 export const generating = () => !!document.body.dataset.generating;
-const ensureIdle = () => { if (generating()) throw new Error('Идёт генерация: дождись ответа или останови её.'); };
+let deleting = false;   // пока удаляется чат, никуда не переключаемся: иначе удалённое могло бы записаться в соседний файл
+const ensureIdle = () => {
+  if (deleting) throw new Error('Удаляю чат, подожди.');
+  if (generating()) throw new Error('Идёт генерация: дождись ответа или останови её.');
+};
 
 // Таверна при отказе переключить персонажа молчит, а следующие действия ушли бы в чужой чат: проверяем сами
 async function selectByAvatar(avatar) {
@@ -130,24 +134,44 @@ export async function openChat(avatar, file) {
   if (ctx().getCurrentChatId() !== name) await ctx().openCharacterChat(name);
 }
 
+const bareName = file => String(file).replace(/\.jsonl$/, '');
+/** Имена чатов персонажа с сервера, свежие первыми. При отказе бросает: пустой список тут означал бы «всё удалено». */
+async function chatNames(avatar) {
+  const res = await fetch('/api/characters/chats', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar_url: avatar }) });
+  const data = res.ok ? await res.json() : null;
+  if (!data || data.error) throw new Error('не удалось прочитать список чатов.');
+  return Object.values(data)
+    .sort((a, b) => (new Date(b.last_mes).getTime() || 0) - (new Date(a.last_mes).getTime() || 0))
+    .map(chat => bareName(chat.file_name));
+}
+
 /**
  * Удаляет один чат персонажа родной функцией Таверны. Если удаляется открытый сейчас чат, сначала уходим на другой
  * (или на новый): иначе он остался бы на экране и мог записаться обратно.
  */
-export async function deleteChat(avatar, file, others) {
+export async function deleteChat(avatar, file) {
   ensureIdle();
-  const name = String(file).replace(/\.jsonl$/, '');
+  const name = bareName(file);
   const index = ctx().characters.findIndex(ch => ch.avatar === avatar);
   if (index < 0) throw new Error('персонаж не найден');
-  if (String(ctx().characterId) === String(index) && ctx().getCurrentChatId() === name) {
-    if (others.length) await ctx().openCharacterChat(String(others[0]).replace(/\.jsonl$/, ''));
-    else await (await import('/script.js')).doNewChat();
-    if (ctx().getCurrentChatId() === name) throw new Error('Таверна не переключилась с этого чата, удалять не стал.');
+  const isOpen = () => String(ctx().characterId) === String(index) && ctx().getCurrentChatId() === name;
+  deleting = true;
+  try {
+    const names = await chatNames(avatar);   // список берём свежий: чаты могли поменять с другого устройства
+    if (!names.includes(name)) return;
+    if (isOpen()) {
+      const other = names.find(item => item !== name);
+      if (other) await ctx().openCharacterChat(other);
+      else await (await import('/script.js')).doNewChat();
+    }
+    if (isOpen()) throw new Error('Таверна не переключилась с этого чата, удалять не стал.');
+    const { deleteCharacterChatByName } = await import('/script.js');
+    await deleteCharacterChatByName(index, name);
+    // при отказе сервера Таверна молчит: проверяем, что файла больше нет
+    if ((await chatNames(avatar)).includes(name)) throw new Error('Таверна не удалила чат.');
+  } finally {
+    deleting = false;
   }
-  const { deleteCharacterChatByName, getPastCharacterChats } = await import('/script.js');
-  await deleteCharacterChatByName(index, name);
-  // при отказе сервера Таверна молчит: проверяем, что файла больше нет
-  if ((await getPastCharacterChats(index)).some(chat => chat.file_name.replace(/\.jsonl$/, '') === name)) throw new Error('Таверна не удалила чат.');
 }
 
 export async function openCharacter(avatar, { fresh = false } = {}) {

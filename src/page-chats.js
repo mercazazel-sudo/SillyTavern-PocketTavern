@@ -25,10 +25,12 @@ export function chatsPage(avatar, { close, redraw }) {
     const title = when(chat.last_mes) || bare(chat.file_name);
     if (!await confirmed(`Удалить чат «${title}», сообщений: ${chat.chat_items}? Вернуть будет нельзя.`)) return;
     page.busy = true;
+    document.body.classList.add('mt-deleting');   // экран закрыт: ничего не нажать, пока файл не удалён
     try {
-      await st.deleteChat(avatar, chat.file_name, chats.filter(other => other !== chat).map(other => other.file_name));
+      await st.deleteChat(avatar, chat.file_name);
     } finally {
       page.busy = false;
+      document.body.classList.remove('mt-deleting');
       await read();
       redraw();
     }

@@ -12,7 +12,7 @@ import { cardPage } from './page-card.js';
 import { linksPage } from './page-links.js';
 import * as pal from './palettes.js';
 import { BIG_AVA_KEY, startSharp } from './sharp.js';
-import { startThumbs } from './thumbs.js';
+import { move as moveThumb, startThumbs } from './thumbs.js';
 import { cover, coverAva } from './covers.js';
 
 
@@ -63,6 +63,7 @@ export function startShell(doc) {
   off.push(() => sharp.stop());
   const frames = startThumbs(doc, sharp.refresh);
   off.push(() => frames.stop());
+  off.push(() => body.classList.remove('mt-deleting'));
 
   const state = { view: st.chatIsOpen() ? 'chat' : 'home', recent: null, recentError: '', activeId: '', query: '', filter: 'all', tab: 'chars', books: null, fresh: false, sheet: '', sub: null, charId: '', folder: '' };
 
@@ -576,6 +577,7 @@ export function startShell(doc) {
     syncPersona();
   };
   on('CHAT_CHANGED', onChat);
+  on('CHARACTER_RENAMED', (from, to) => moveThumb('avatar', from, to));   // в том числе из родного редактора
   on('APP_READY', () => { onChat(); if (state.view === 'home') loadHome(); });
   on('PERSONA_CHANGED', syncPersona);
 

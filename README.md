@@ -6,6 +6,8 @@
 
 ![Главная и Библиотека](docs/01-glavnaya-i-biblioteka.png)
 
+![Главная и чаты](docs/07-glavnaya-i-chaty.png)
+
 ## Установка
 
 В SillyTavern: **Extensions → Install extension**, вставить адрес:
@@ -43,6 +45,8 @@ https://github.com/mercazazel-sudo/SillyTavern-PocketTavern
 
 ![Свои окна](docs/02-svoi-okna.png)
 
+![Редакторы](docs/08-redaktory.png)
+
 ## Меню и внешний вид
 
 - четыре кнопки: «Основные настройки», «Расширения», «Фон», «Внешний вид»;
@@ -53,6 +57,8 @@ https://github.com/mercazazel-sudo/SillyTavern-PocketTavern
 
 ![Меню и чат](docs/03-menyu-i-chat.png)
 
+![Настройки](docs/09-nastroyki.png)
+
 ## Темы и палитры
 
 Две темы: **«Классика»** и **«Техно»**. У каждой шесть палитр и конструктор своих.
@@ -60,6 +66,7 @@ https://github.com/mercazazel-sudo/SillyTavern-PocketTavern
 ![Тема «Техно»](docs/04-tehno.png)
 ![Палитры «Классики»](docs/05-palitry-klassika.png)
 ![Палитры «Техно»](docs/06-palitry-tehno.png)
+![Кастомизация](docs/10-kastomizaciya.png)
 
 ## Где хранятся настройки
 

@@ -439,3 +439,5 @@ body.mt-on #mt-page .mt-chat-row .mt-card { margin: 0; }
 body.mt-on #mt-page .mt-chat-row .mt-card b { padding-right: 44px; }
 body.mt-on #mt-page .mt-chat-drop { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--mt-dim); font-size: 16px; }
 body.mt-on #mt-page .mt-chat-drop:active { color: #d9534f; }
+body.mt-on.mt-deleting::after { content: 'Удаляю чат'; position: fixed; inset: 0; z-index: 6000; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--mt-bg) 80%, transparent); color: var(--mt-text); font: 400 20px var(--mt-head); }
