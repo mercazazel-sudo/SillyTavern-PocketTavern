@@ -10,6 +10,7 @@ const blankChar = () => ({ name: '', description: '', first_mes: '', personality
 const blankPersona = () => ({ name: '', title: '', description: '', file: null, preview: '' });
 let charDraft = blankChar();
 let personaDraft = blankPersona();
+const creating = new Set();   // общий для всех открытий страницы: второе «Создать» не сделает двойника
 
 const MAIN = [['description', 'Описание', 10], ['first_mes', 'Первое сообщение', 8]];
 const MORE = [['personality', 'Характер', 4], ['scenario', 'Сценарий', 4], ['mes_example', 'Примеры диалога', 6], ['system_prompt', 'Системный промпт', 4],
@@ -31,8 +32,8 @@ function choose(draft, target) {
 const drop = draft => { if (draft.preview) URL.revokeObjectURL(draft.preview); };
 
 /** Общая часть обеих страниц. */
-function page({ title, draft, body, create, native, redraw }) {
-  let busy = false;
+function page({ kind, title, draft, body, create, done, native, redraw }) {
+  let alive = true;
   return {
     title: () => title,
     load: async () => {},
@@ -43,11 +44,14 @@ function page({ title, draft, body, create, native, redraw }) {
       if (sub === 'more') { draft().more = !draft().more; redraw(); }
       else if (sub === 'native') native();
       else if (sub === 'create') {
-        if (busy) return;   // двойное касание не должно создать двоих
+        if (creating.has(kind)) { globalThis.toastr?.info?.('Уже создаю.'); return; }
         if (!draft().name.trim()) { globalThis.toastr?.warning?.('Сначала нужно имя.'); return; }
-        busy = true;
-        try { await create(); }
-        finally { busy = false; }
+        creating.add(kind);
+        try {
+          const made = await create();
+          if (alive) done(made);   // если уже ушли со страницы, не выдёргиваем с другого экрана
+          else globalThis.toastr?.success?.('Создано.');
+        } finally { creating.delete(kind); }
       }
     },
     input(target) {
@@ -55,6 +59,7 @@ function page({ title, draft, body, create, native, redraw }) {
       if (field && field !== 'file') draft()[field] = target.value;
     },
     change(target) { if (target.dataset.field === 'file' && choose(draft(), target)) redraw(); },
+    leave() { alive = false; },
   };
 }
 
@@ -73,12 +78,12 @@ async function makeCharacter() {
   const res = await fetch('/api/characters/create', { method: 'POST', headers: st.ctx().getRequestHeaders({ omitContentType: true }), body: form });
   if (!res.ok) throw new Error(`сервер не создал персонажа (HTTP ${res.status}).`);
   const avatar = await res.text();
+  drop(d);
+  charDraft = blankChar();
   const { getCharacters } = await import('/script.js');
   await getCharacters();
   if (!st.ctx().characters.some(ch => ch.avatar === avatar)) throw new Error('персонаж создан, но не появился в списке: обнови страницу.');
   const tags = d.tags.split(',').map(t => t.trim()).filter(Boolean);
-  drop(d);
-  charDraft = blankChar();
   // сами теги Таверны живут отдельно от карточки
   const { addTag } = await import('./identity.js');
   for (const tag of tags) await st.attempt('добавить тег', () => addTag(avatar, tag));
@@ -87,11 +92,13 @@ async function makeCharacter() {
 
 export function newCharPage(_, { redraw, open, close }) {
   return page({
+    kind: 'char',
     title: 'Новый персонаж',
     draft: () => charDraft,
     redraw,
     native: () => close({ drawer: 'right-nav-panel', create: '#rm_button_create' }),
-    create: async () => open('card', await makeCharacter()),
+    create: makeCharacter,
+    done: avatar => open('card', avatar),
     body: d => `<section class="mt-card2 mt-hero">${portrait(d)}</section>
       <section class="mt-card2">${line(d, 'name', 'Имя')}${line(d, 'tags', 'Теги через запятую')}</section>
       ${MAIN.map(field => `<section class="mt-card2">${area(d, field)}</section>`).join('')}
@@ -114,19 +121,21 @@ async function makePersona() {
   if (!res.ok) throw new Error(`сервер не принял картинку (HTTP ${res.status}).`);
   const personas = await import('/scripts/personas.js');
   await personas.initPersona(id, name, d.description, d.title.trim());
-  await personas.getUserAvatars(true, id);
   drop(d);
   personaDraft = blankPersona();
+  await personas.getUserAvatars(true, id);
   return id;
 }
 
 export function newPersonaPage(_, { redraw, open, close }) {
   return page({
+    kind: 'persona',
     title: 'Новая персона',
     draft: () => personaDraft,
     redraw,
     native: () => close({ drawer: 'PersonaManagement', create: '#create_dummy_persona' }),
-    create: async () => open('persona', await makePersona()),
+    create: makePersona,
+    done: id => open('persona', id),
     body: d => `<section class="mt-card2 mt-hero">${portrait(d)}</section>
       <section class="mt-card2">${line(d, 'name', 'Имя')}${line(d, 'title', 'Подпись (только для тебя)', 'без подписи')}</section>
       <section class="mt-card2">${area(d, ['description', 'Описание', 10])}</section>`,

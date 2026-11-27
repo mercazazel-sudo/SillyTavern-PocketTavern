@@ -187,7 +187,12 @@ export async function importCharacters(files) {
   ensureIdle();
   const before = ctx().characters.length;
   const { processDroppedFiles } = await import('/script.js');
-  await processDroppedFiles(files);
+  // Таверна отбирает файлы по типу, а телефон часто отдаёт пустой или общий: ставим тип по расширению
+  const TYPES = { png: 'image/png', json: 'application/json', yaml: 'text/yaml', yml: 'text/yaml' };
+  await processDroppedFiles(files.map(file => {
+    const type = TYPES[file.name.split('.').pop().toLowerCase()];
+    return type && file.type !== type ? new File([file], file.name, { type }) : file;
+  }));
   return ctx().characters.length - before;
 }
 

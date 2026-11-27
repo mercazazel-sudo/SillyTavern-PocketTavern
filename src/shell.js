@@ -544,9 +544,13 @@ export function startShell(doc) {
     const files = [...(e.target.files ?? [])];
     e.target.value = '';
     if (files.length) st.attempt('импортировать персонажей', async () => {
-      const added = await st.importCharacters(files);
-      if (added > 0) globalThis.toastr?.success?.(`Добавлено персонажей: ${added}.`);
-      redrawPeople();
+      // карточка может добавиться и при ошибке дальше (теги): список перечитываем в любом случае
+      try {
+        const added = await st.importCharacters(files);
+        if (added > 0) globalThis.toastr?.success?.(`Добавлено персонажей: ${added}.`);
+      } finally {
+        redrawPeople();
+      }
     });
   });
   listen(page, 'change', e => {
@@ -627,7 +631,19 @@ export function startShell(doc) {
   // ── кнопка «назад» телефона: по одному слою за нажатие, сверху вниз ──
   const popup = () => [...doc.querySelectorAll('dialog.popup[open]')].pop();
   const zoomed = () => [...doc.querySelectorAll('.zoomed_avatar')].find(el => !el.closest('#zoomed_avatar_template'));
-  const editing = () => (state.view === 'chat' ? doc.querySelector('#chat .edit_textarea')?.closest('.mes')?.querySelector('.mes_edit_cancel') : null);
+  const editing = () => (state.view === 'chat' ? doc.querySelector('#chat .edit_textarea')?.closest('.mes') : null);
+  // родные слои поверх чата и их кнопки закрытия
+  const NATIVE_LAYERS = [['#dialogue_del_mes', '#dialogue_del_mes_cancel'], ['#select_chat_popup', '#select_chat_cross'], ['#character_popup', '#character_cross']];
+  const nativeLayer = () => NATIVE_LAYERS.find(([box]) => $(box).is(':visible'))?.[1];
+  // как Escape у самой Таверны: с автосохранением правка сохраняется; без него набранное спрашиваем, прежде чем бросить
+  const leaveEdit = async message => {
+    const press = selector => $(message).find(selector).trigger('click');
+    if (st.ctx().powerUserSettings.auto_save_msg_edits) { press('.mes_edit_done'); return; }
+    const typed = message.querySelector('.edit_textarea').value;
+    const saved = st.ctx().chat[Number(message.getAttribute('mesid'))]?.mes ?? '';
+    if (typed.trim() !== saved.trim() && !await confirmed('Отменить правку? Набранное пропадёт.')) return;
+    press('.mes_edit_cancel');
+  };
   const stepBack = () => {
     if (body.classList.contains('mt-deleting')) return;
     const dialog = popup();
@@ -641,7 +657,8 @@ export function startShell(doc) {
       renderSheet(); renderNav(); renderTop();
     }
     else if (openDrawerId()) closeDrawers();
-    else if (editing()) $(editing()).trigger('click');
+    else if (editing()) st.attempt('закрыть правку', () => leaveEdit(editing()));
+    else if (nativeLayer()) $(nativeLayer()).trigger('click');
     else if (state.view === 'sub') actions['sub-back']();
     else if (state.view === 'people' && state.folder) actions['folder-close']();
     else if (state.view !== 'home') go('home');
