@@ -1,0 +1,148 @@
+/** Всё общение с Таверной: данные и действия. Разметки здесь нет. */
+export const TAG = '[PocketTavern]';
+
+export const report = (where, error) => console.error(`${TAG} ${where}:`, error);
+
+export const ctx = () => globalThis.SillyTavern.getContext();
+
+/** Выполняет действие; ошибку пишет в консоль и показывает, а не глотает. */
+export async function attempt(what, fn) {
+  try { return await fn(); }
+  catch (error) {
+    report(what, error);
+    globalThis.toastr?.error?.(`Не получилось: ${what}. ${error?.message ?? ''} Подробности в консоли.`);
+    return undefined;
+  }
+}
+
+export const chatIsOpen = () => {
+  const c = ctx();
+  return (c.characterId !== undefined && c.characterId !== null) || !!c.groupId;
+};
+
+export function thumb(type, id) {
+  try { return id ? ctx().getThumbnailUrl(type, id) : ''; }
+  catch (error) { report('миниатюра', error); return ''; }
+}
+
+export function personas() {
+  const c = ctx();
+  const settings = c.powerUserSettings;
+  return Object.entries(settings.personas ?? {}).map(([id, name]) => {
+    const data = settings.persona_descriptions?.[id];
+    const note = data?.title || String(data?.description ?? '').replace(/\s+/g, ' ').trim();
+    return { id, name: name || 'Без имени', note, active: name === c.name1 };
+  });
+}
+
+export async function activePersonaId() {
+  const { user_avatar } = await import('/scripts/personas.js');
+  return user_avatar;
+}
+
+// вызовы идут по очереди: иначе второй запомнил бы уже выключенную настройку и так её и оставил
+let wearing = Promise.resolve();
+export function wearPersona(id, { keepChatLock = false } = {}) {
+  const run = async () => {
+    const { setUserAvatar } = await import('/scripts/personas.js');
+    const settings = ctx().powerUserSettings;
+    // плашку «Временная персона» Таверна показывает по общей настройке уведомлений: гасим только на время смены
+    const was = { notify: settings.persona_show_notifications, lock: settings.persona_auto_lock };
+    settings.persona_show_notifications = false;
+    if (keepChatLock) settings.persona_auto_lock = false;   // служебное надевание не должно перезакреплять чат
+    try { await setUserAvatar(id, { toastPersonaNameChange: false }); }
+    finally { settings.persona_show_notifications = was.notify; settings.persona_auto_lock = was.lock; }
+  };
+  wearing = wearing.then(run, run);
+  return wearing;
+}
+
+/** Все лорбуки с отметкой «включён для всех чатов». */
+export async function lorebooks() {
+  const { selected_world_info } = await import('/scripts/world-info.js');
+  return ctx().getWorldInfoNames().map(name => ({ name, active: selected_world_info.includes(name) }));
+}
+
+/** Выбирает книгу в родном редакторе лорбуков (ящик открывает оболочка). */
+export function selectLorebook(name) {
+  const index = ctx().getWorldInfoNames().indexOf(name);
+  if (index < 0) throw new Error(`лорбук ${name} не найден`);
+  globalThis.jQuery('#world_editor_select').val(String(index)).trigger('change');
+}
+
+/** Импорт лорбука функцией Таверны (о перезаписи она спросит сама). Возвращает имена новых книг. */
+export async function importLorebook(file) {
+  const before = new Set(ctx().getWorldInfoNames());
+  const { importWorldInfo } = await import('/scripts/world-info.js');
+  await importWorldInfo(file);
+  return ctx().getWorldInfoNames().filter(name => !before.has(name));
+}
+
+/** Картинки из галереи фонов Таверны (имена файлов). */
+export async function tavernBackgrounds() {
+  const res = await fetch('/api/backgrounds/all', { method: 'POST', headers: ctx().getRequestHeaders(), body: '{}' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const { images } = await res.json();
+  return images.map(image => image.filename);
+}
+
+export async function recentChats() {
+  const c = ctx();
+  const res = await fetch('/api/chats/recent', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify({ max: 30 }) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const list = await res.json();
+  const names = new Map(c.characters.map(ch => [ch.avatar, ch.name]));
+  const seen = new Set();
+  // по одному, самому свежему, чату на персонажа
+  return (Array.isArray(list) ? list : []).filter(chat => {
+    if (!chat.avatar || !chat.file_name || !names.has(chat.avatar) || seen.has(chat.avatar)) return false;
+    seen.add(chat.avatar);
+    return true;
+  }).map(chat => ({ avatar: chat.avatar, file: chat.file_name, name: names.get(chat.avatar), last: chat.mes ?? '' }));
+}
+
+export const generating = () => !!document.body.dataset.generating;
+const ensureIdle = () => { if (generating()) throw new Error('Идёт генерация: дождись ответа или останови её.'); };
+
+// Таверна при отказе переключить персонажа молчит, а следующие действия ушли бы в чужой чат: проверяем сами
+async function selectByAvatar(avatar) {
+  ensureIdle();
+  const id = ctx().characters.findIndex(ch => ch.avatar === avatar);
+  if (id < 0) throw new Error(`персонаж ${avatar} не найден`);
+  await ctx().selectCharacterById(id, { switchMenu: false });
+  const now = ctx();
+  if (now.groupId || now.characters[now.characterId]?.avatar !== avatar) throw new Error('Таверна не переключила персонажа, попробуй ещё раз.');
+}
+
+/**
+ * Родная форма открытого персонажа держит старые значения и записала бы их обратно: перечитываем её.
+ * selectCharacterById тут не годится: в группе он открыл бы личный чат, а во время сохранения молча ничего не сделал бы.
+ */
+export async function refreshNativeForm(index) {
+  if (String(ctx().characterId) !== String(index)) return;
+  const { select_selected_character } = await import('/script.js');
+  select_selected_character(index, { switchMenu: false });
+}
+
+export async function openChat(avatar, file) {
+  await selectByAvatar(avatar);
+  const name = String(file).replace(/\.jsonl$/, '');
+  if (ctx().getCurrentChatId() !== name) await ctx().openCharacterChat(name);
+}
+
+export async function openCharacter(avatar, { fresh = false } = {}) {
+  await selectByAvatar(avatar);
+  if (fresh) {
+    const { doNewChat } = await import('/script.js');
+    await doNewChat();
+  }
+}
+
+export async function openGroup(id) {
+  const group = ctx().groups.find(g => g.id === id);
+  if (!group) throw new Error(`группа ${id} не найдена`);
+  ensureIdle();
+  const { openGroupById } = await import('/scripts/group-chats.js');
+  if (await openGroupById(id) === false) throw new Error('Таверна не открыла группу.');
+}
+

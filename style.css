@@ -1,0 +1,384 @@
+/* Всё живёт под body.mt-on: нет класса, нет темы. Шрифты подключает shell.js. */
+
+#mt-top, #mt-page, #mt-nav, #mt-sheet, #mt-wall { display: none; }
+/* у html в Таверне transform при нулевой высоте: без этого всё, что прижато к низу, уезжает вверх */
+html:has(> body.mt-on) { height: 100dvh; }
+
+
+body.mt-on {
+  --mt-top-h: calc(62px + env(safe-area-inset-top));
+  --mt-nav-h: calc(60px + env(safe-area-inset-bottom));
+  --mt-st: var(--mt-top-h);
+  --mt-sb: var(--mt-nav-h);
+  --mt-head: 'Alegreya SC', serif;
+  --mt-font: 'Alegreya', serif;
+  --mainFontFamily: 'Alegreya', serif;
+  --SmartThemeBodyColor: var(--mt-text);
+  --SmartThemeEmColor: var(--mt-dim);
+  --SmartThemeUnderlineColor: var(--mt-accent);
+  --SmartThemeQuoteColor: var(--mt-text);
+  --SmartThemeBlurTintColor: var(--mt-panel);
+  --SmartThemeChatTintColor: var(--mt-bg);
+  --SmartThemeUserMesBlurTintColor: var(--mt-me);
+  --SmartThemeBotMesBlurTintColor: var(--mt-panel);
+  --SmartThemeBorderColor: var(--mt-line);
+  --SmartThemeShadowColor: transparent;
+  background: var(--mt-bg);
+  color: var(--mt-text);
+  font-family: var(--mt-font);
+}
+body.mt-on #bg1, body.mt-on #bg_custom { display: none; }
+
+/* ── родные полосы и значки сверху не нужны, ящики остаются ── */
+body.mt-on #top-bar { display: none; }
+body.mt-on #top-settings-holder { height: 0; min-height: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; transform: none; }
+body.mt-on #top-settings-holder .drawer-toggle { display: none; }
+body.mt-on #top-settings-holder .drawer-content.openDrawer {
+  position: fixed !important; top: var(--mt-st) !important; left: 0 !important; margin: 0 !important;
+  width: 100dvw !important; height: calc(100dvh - var(--mt-st) - var(--mt-sb)) !important; max-height: none !important;
+  background: var(--mt-panel); border-radius: 0;
+}
+
+/* ── наша оболочка ── */
+body.mt-on #mt-top { display: flex; align-items: center; gap: 8px; position: fixed; inset: 0 0 auto 0; height: var(--mt-top-h);
+  padding: env(safe-area-inset-top) 12px 0; background: var(--mt-panel); border-bottom: 1px solid var(--mt-line); z-index: 3500; }
+body.mt-on #mt-top h2 { flex: 1; min-width: 0; margin: 0; font: 400 21px/1.2 var(--mt-head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+body.mt-on :is(#mt-top, #mt-page, #mt-nav, #mt-sheet) button { margin: 0; padding: 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+body.mt-on :is(#mt-top, #mt-page, #mt-nav, #mt-sheet) button:focus-visible { outline: 2px solid var(--mt-accent); outline-offset: 2px; }
+body.mt-on :is(#mt-top, #mt-page, #mt-nav, #mt-sheet) svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+body.mt-on :is(#mt-top, #mt-page) .mt-ico { min-width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
+
+body.mt-on .mt-ava { position: relative; width: 44px; height: 44px; flex: none; display: grid; place-items: center; overflow: hidden;
+  border: 1px solid var(--mt-accent); border-radius: 50%; font: 400 18px var(--mt-head); color: var(--mt-accent); }
+body.mt-on .mt-ava img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+body.mt-on #mt-page { display: block; position: fixed; inset: var(--mt-st) 0 var(--mt-sb) 0; overflow-y: auto; padding: 14px 12px; background: transparent; z-index: 2500; font-size: 17px; line-height: 1.45; }
+body.mt-on #mt-page[hidden] { display: none; }
+body.mt-on .mt-label { font: 400 16px var(--mt-head); color: var(--mt-dim); margin: 18px 2px 8px; text-align: left; }
+body.mt-on .mt-label:first-child { margin-top: 0; }
+body.mt-on .mt-empty { color: var(--mt-dim); margin: 18px 2px; grid-column: 1 / -1; }
+
+body.mt-on #mt-page .mt-card, body.mt-on .mt-persona, body.mt-on #mt-page .mt-tile { background: var(--mt-panel); border: 3px double var(--mt-line); border-radius: 6px; }
+body.mt-on #mt-page .mt-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; margin-bottom: 8px; text-align: left; }
+body.mt-on .mt-card > div, body.mt-on .mt-now > div { flex: 1; min-width: 0; text-align: left; }
+body.mt-on .mt-card b, body.mt-on .mt-now b { display: block; font: 400 18px var(--mt-head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.mt-on .mt-card small, body.mt-on .mt-now small { display: block; color: var(--mt-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.mt-on #mt-page .mt-cta { width: 100%; min-height: 50px; margin-top: 14px; background: var(--mt-accent); color: var(--mt-on); border-radius: 6px; font: 400 18px var(--mt-head); }
+
+body.mt-on .mt-persona { padding: 12px; }
+body.mt-on .mt-now { display: flex; align-items: center; gap: 12px; }
+body.mt-on .mt-now .mt-ava { width: 56px; height: 56px; background: var(--mt-me); }
+body.mt-on .mt-switch { display: flex; gap: 4px; overflow-x: auto; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--mt-line); scrollbar-width: none; }
+body.mt-on #mt-page .mt-switch button { flex: none; width: 68px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; font-size: 13px; }
+body.mt-on .mt-switch span:last-child { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+body.mt-on .mt-switch .mt-ava { border-color: var(--mt-line); color: var(--mt-dim); }
+body.mt-on .mt-switch [aria-pressed="true"] .mt-ava { border: 2px solid var(--mt-accent); color: var(--mt-accent); }
+
+body.mt-on .mt-tabs { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 12px; background: var(--mt-panel); border: 1px solid var(--mt-line); border-radius: 6px; overflow: hidden; }
+body.mt-on #mt-page .mt-tabs button { min-height: 46px; font-family: var(--mt-head); color: var(--mt-dim); border-bottom: 3px solid transparent; }
+body.mt-on #mt-page .mt-tabs button[aria-selected="true"] { color: var(--mt-accent); border-bottom-color: var(--mt-accent); }
+body.mt-on .mt-tile small { color: var(--mt-accent); }
+/* имена лорбуков длинные и с общим началом: переносим целиком, а не режем */
+body.mt-on #mt-page .mt-tile[data-book] b { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; font-size: 16px; }
+body.mt-on #mt-page .mt-tile[aria-pressed="true"] { border-color: var(--mt-accent); }
+body.mt-on #mt-page .mt-search { width: 100%; height: 46px; margin: 0 0 10px; padding: 0 12px; font-size: 17px; background: var(--mt-panel); }
+body.mt-on .mt-chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; }
+body.mt-on #mt-page .mt-chips button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--mt-line); border-radius: 6px; }
+body.mt-on #mt-page .mt-chips button[aria-pressed="true"] { border-color: var(--mt-accent); color: var(--mt-accent); }
+body.mt-on .mt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+body.mt-on #mt-page .mt-tile { min-width: 0; padding: 14px 8px; text-align: center; }
+body.mt-on .mt-tile .mt-ava { width: 76px; height: 76px; margin: 0 auto 8px; font-size: 30px; }
+body.mt-on .mt-tile b { display: block; font: 400 18px var(--mt-head); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+body.mt-on #mt-nav { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; inset: auto 0 0 0; height: var(--mt-nav-h);
+  padding: 4px 4px env(safe-area-inset-bottom); background: var(--mt-panel); border-top: 1px solid var(--mt-line); z-index: 4200; }
+body.mt-on #mt-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; color: var(--mt-dim); }
+body.mt-on #mt-nav button[aria-current="page"] { color: var(--mt-accent); }
+
+body.mt-on #mt-sheet { display: flex; align-items: flex-end; position: fixed; inset: 0 0 var(--mt-sb) 0; background: rgb(0 0 0 / .55); z-index: 4100; }
+body.mt-on #mt-sheet[hidden] { display: none; }
+body.mt-on .mt-panel { width: 100%; max-height: 100%; overflow-y: auto; padding: 8px 12px 12px; background: var(--mt-panel); border-top: 2px solid var(--mt-accent); border-radius: 18px 18px 0 0; }
+body.mt-on .mt-grip { width: 44px; height: 4px; margin: 0 auto 8px; background: var(--mt-line); border-radius: 4px; }
+body.mt-on #mt-sheet .mt-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; text-align: left; border-bottom: 1px solid var(--mt-line); font-size: 17px; }
+body.mt-on .mt-row span { flex: 1; }
+body.mt-on .mt-row small { color: var(--mt-dim); }
+
+/* ── фон: слой позади всего ── */
+body.mt-on #mt-wall { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--mt-bg); pointer-events: none; }
+body.mt-on #mt-wall :is(i, b) { position: absolute; inset: 0; }
+body.mt-on #mt-wall i { background-size: cover; background-repeat: no-repeat; }
+body.mt-on #mt-wall b { background: var(--mt-bg); }
+/* заголовки лежат прямо на фоне: подложка, чтобы читались на любой картинке */
+body.mt-on #mt-page .mt-label, body.mt-on #mt-page .mt-empty { width: fit-content; padding: 1px 8px; background: var(--mt-panel); border-radius: 4px; }
+body.mt-on #mt-page .mt-label { margin-left: 0; }
+body.mt-on #mt-page .mt-chips button { background: var(--mt-panel); }
+
+/* лист «Фон»: без затемнения, чтобы видеть, что меняется */
+body.mt-on #mt-sheet[data-kind="bg"] { background: transparent; }
+body.mt-on #mt-sheet[data-kind="bg"] .mt-panel { max-height: 60%; }
+body.mt-on .mt-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+body.mt-on #mt-sheet .mt-modes button { min-height: 48px; padding: 4px; border: 1px solid var(--mt-line); border-radius: 6px; line-height: 1.2; }
+body.mt-on #mt-sheet .mt-modes button[aria-pressed="true"] { border-color: var(--mt-accent); color: var(--mt-accent); }
+body.mt-on .mt-gallery { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 64px; gap: 6px; max-height: 204px; overflow-y: auto; margin-bottom: 10px; }
+body.mt-on #mt-sheet .mt-gallery button { min-width: 0; height: 64px; overflow: hidden; border: 2px solid var(--mt-line); border-radius: 6px; }
+body.mt-on #mt-sheet .mt-gallery button[aria-pressed="true"] { border-color: var(--mt-accent); }
+body.mt-on .mt-gallery img { display: block; width: 100%; height: 100%; object-fit: cover; }
+body.mt-on .mt-note { margin: 0 0 10px; color: var(--mt-dim); }
+body.mt-on .mt-field { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; }
+body.mt-on .mt-field span { flex: 0 0 8.5em; text-align: left; }
+body.mt-on .mt-field input[type="range"] { flex: 1; min-width: 0; margin: 0; }
+body.mt-on .mt-field input[type="color"] { width: 64px; height: 44px; padding: 2px; background: none; border: 1px solid var(--mt-line); border-radius: 6px; }
+body.mt-on .mt-file { display: flex; align-items: center; justify-content: center; position: relative; min-height: 48px; margin: 0 0 6px;
+  background: var(--mt-accent); color: var(--mt-on); border-radius: 6px; cursor: pointer; }
+body.mt-on .mt-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+body.mt-on #mt-sheet .mt-plain { width: 100%; min-height: 48px; color: var(--mt-dim); }
+
+/* ── чат ── */
+body.mt-on #sheld { position: fixed !important; top: var(--mt-st) !important; left: 0 !important; width: 100dvw !important; max-width: 100dvw;
+  height: calc(100dvh - var(--mt-st) - var(--mt-sb)) !important; max-height: none !important; margin: 0 !important; }
+body.mt-on #sheld { background: transparent; }
+body.mt-on #chat { padding: 14px 12px 0; background: transparent; border: 0; backdrop-filter: none; }
+body.mt-on #chat .mes { display: block; position: relative; margin: 0 0 14px; padding: 10px 12px; background: var(--mt-panel); border: 3px double var(--mt-line); border-radius: 6px; }
+body.mt-on #chat .mes[is_user="true"] { margin-left: 36px; background: var(--mt-me); }
+body.mt-on #chat .mesAvatarWrapper { position: absolute; top: 10px; left: 12px; width: 32px; padding: 0; }
+body.mt-on #chat .mesAvatarWrapper .avatar, body.mt-on #chat .mesAvatarWrapper .avatar img { width: 32px; height: 32px; border-radius: 50%; }
+body.mt-on #chat .mesAvatarWrapper :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay) { display: none; }
+body.mt-on #chat .mes_block { width: 100%; padding: 0; overflow: visible; }
+body.mt-on #chat .ch_name { min-height: 32px; padding-left: 40px; align-items: center; }
+body.mt-on #chat .name_text { font: 400 17px var(--mt-head); color: var(--mt-accent); }
+body.mt-on #chat .timestamp { display: none; }
+body.mt-on #chat .mes_text { padding: 6px 0 0; font-size: 17px; line-height: 1.45; }
+body.mt-on #chat .mes_buttons .mes_button { min-width: 32px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; }
+body.mt-on #chat .last_mes { padding-bottom: 40px; }
+body.mt-on #chat .swipe_left { position: absolute; left: auto; right: 104px; bottom: 6px; top: auto; }
+body.mt-on #chat .swipeRightBlock { position: absolute; right: 8px; bottom: 6px; flex-direction: row-reverse !important; align-items: center; gap: 10px; }
+body.mt-on #chat .swipeRightBlock .swipe_right { position: static; }
+
+body.mt-on #form_sheld { padding: 0; margin: 0; }
+body.mt-on #send_form { padding: 8px; background: var(--mt-panel); border: 0; border-top: 1px solid var(--mt-line); border-radius: 0; }
+body.mt-on #send_textarea { min-height: 44px; background: var(--mt-bg); border: 1px solid var(--mt-line); border-radius: 6px; font-size: 17px; }
+/* одна кнопка меню слева: родная кнопка чата со значком палочки, отдельная палочка спрятана */
+body.mt-on #extensionsMenuButton { display: none !important; }
+body.mt-on #options_button { display: flex !important; }
+body.mt-on #options_button::before { content: "\f142"; }
+body.mt-on #leftSendForm, body.mt-on #rightSendForm { align-self: flex-end; flex: 0 0 auto; width: auto !important; flex-wrap: nowrap !important; }
+/* показывать или прятать эти кнопки решает Таверна: задаём только размер и выравнивание */
+body.mt-on :is(#options_button, #send_but, #mes_stop, #mes_continue, #mes_impersonate) { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; align-content: center; text-align: center; }
+/* отправка: контурный конверт без плашки */
+body.mt-on #send_but { background: none; color: var(--mt-accent); margin-left: 6px; }
+body.mt-on #send_but::before { content: ""; width: 30px; height: 30px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Crect x='2.5' y='5' width='19' height='14' rx='2'/%3E%3Cpath d='M3 7l9 7 9-7'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Crect x='2.5' y='5' width='19' height='14' rx='2'/%3E%3Cpath d='M3 7l9 7 9-7'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+/* родные меню чата и «палочки»: листом над нижней панелью */
+body.mt-on :is(#options, #extensionsMenu) { position: fixed !important; inset: auto 0 var(--mt-sb) 0 !important; transform: none !important;
+  width: 100% !important; max-width: 100%; max-height: 60dvh; overflow-y: auto; margin: 0; z-index: 4300;
+  background: var(--mt-panel); border: 0; border-top: 2px solid var(--mt-accent); border-radius: 18px 18px 0 0; }
+
+/* на главной и в списке персонажей чат под нашей страницей не должен ловить фокус */
+body.mt-on:not([data-mt-view="chat"]) #sheld { visibility: hidden; }
+
+/* ── меню чата: расширения внутри, пункты под палец ── */
+body.mt-on #options #extensionsMenu { display: block !important; position: static !important; inset: auto !important; transform: none !important; opacity: 1 !important;
+  width: 100% !important; max-height: none; overflow: visible; margin: 0; padding: 0; background: none; border: 0; border-top: 1px solid var(--mt-line); border-radius: 0; box-shadow: none; }
+body.mt-on #options .options-content > a, body.mt-on #options #extensionsMenu .list-group-item { min-height: 44px; align-items: center; }
+body.mt-on #options .mt-hidden-item { display: none !important; }
+
+/* персона в шапке чата */
+body.mt-on #mt-top .mt-me .mt-ava { width: 36px; height: 36px; font-size: 15px; border-width: 2px; }
+
+/* лист «Кнопки меню чата» */
+body.mt-on .mt-modes.mt-two { grid-template-columns: 1fr 1fr; }
+body.mt-on .mt-panel .mt-label { margin-top: 8px; }
+body.mt-on .mt-row > i { width: 22px; text-align: center; }
+body.mt-on .mt-toggle { position: relative; flex: none; width: 44px; height: 24px; border: 1px solid var(--mt-line); border-radius: 12px; }
+body.mt-on .mt-toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: var(--mt-dim); border-radius: 50%; }
+body.mt-on [aria-checked="true"] .mt-toggle { background: var(--mt-accent); border-color: var(--mt-accent); }
+body.mt-on [aria-checked="true"] .mt-toggle::after { left: 23px; background: var(--mt-on); }
+body.mt-on #options { bottom: calc(var(--mt-sb) + var(--mt-form-h, 62px)) !important; max-height: calc(100dvh - var(--mt-st) - var(--mt-sb) - var(--mt-form-h, 62px) - 40px) !important; }
+body.mt-on .mt-row .mt-ava { flex: 0 0 40px; width: 40px; height: 40px; }
+body.mt-on #options a, body.mt-on #options .list-group-item { opacity: 1; }
+
+/* ── читаемость родных полей: затемнения Таверны рассчитаны на тёмную тему ── */
+body.mt-on { --black30a: var(--mt-bg); --white20a: color-mix(in srgb, var(--mt-text) 14%, transparent);
+  --white30a: color-mix(in srgb, var(--mt-text) 40%, transparent); --white50a: color-mix(in srgb, var(--mt-text) 55%, transparent);
+  --grey30a: var(--mt-me); --grey70: var(--mt-dim); --grey7070a: var(--mt-dim); }
+body.mt-on :is(.text_pole, select, textarea, input[type="search"], input[type="number"], .select2-selection) { color: var(--mt-text); border: 1px solid var(--mt-line); }
+body.mt-on .drawer-content :is(.standoutHeader, .inline-drawer-header) { background: var(--mt-me); border: 1px solid var(--mt-line); color: var(--mt-text); }
+body.mt-on .drawer-content :is(h3, h4, strong, span, label, small) { text-shadow: none; }
+body.mt-on .drawer-content [class*="completion_prompt_manager"] { color: var(--mt-text); }
+/* подсказка про ползунки висела поверх заголовка пресетов */
+body.mt-on #clickSlidersTips { position: static; margin: 0 0 6px; }
+
+/* ── карточки внутренних страниц ── */
+body.mt-on .mt-card2 { margin-bottom: 12px; padding: 12px; background: var(--mt-panel); border: 3px double var(--mt-line); border-radius: 6px; }
+body.mt-on .mt-card2 h4 { margin: 0 0 8px; font: 400 17px var(--mt-head); text-align: left; color: var(--mt-accent); }
+body.mt-on .mt-block { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin: 0 0 10px; text-align: left; }
+body.mt-on .mt-block > span { font-size: 14px; color: var(--mt-dim); }
+body.mt-on #mt-page .mt-block :is(input, select, textarea) { width: 100%; min-height: 44px; margin: 0; padding: 8px 10px; font: 17px/1.4 var(--mt-font); background: var(--mt-bg); }
+body.mt-on .mt-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+body.mt-on .mt-note { color: var(--mt-dim); }
+body.mt-on #mt-page .mt-card2 .mt-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; text-align: left; }
+body.mt-on #mt-page .mt-plain { display: block; width: 100%; min-height: 46px; margin-top: 6px; color: var(--mt-dim); border: 1px solid var(--mt-line); border-radius: 6px; background: var(--mt-panel); }
+body.mt-on #mt-page .mt-danger { color: #c0453f; }
+body.mt-on #mt-page .mt-cta:disabled { opacity: .55; cursor: default; }
+
+/* персона */
+body.mt-on .mt-hero { text-align: center; }
+body.mt-on .mt-portrait .mt-ava { width: 128px; height: 160px; margin: 0 auto; font-size: 44px; border-width: 2px; border-radius: 90px 90px 6px 6px; }
+body.mt-on .mt-hero h3 { margin: 10px 0 0; font: 400 24px var(--mt-head); }
+body.mt-on .mt-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+body.mt-on #mt-page .mt-actions button { min-height: 44px; border: 1px solid var(--mt-line); border-radius: 6px; font-size: 15px; }
+body.mt-on .mt-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; text-align: left; }
+body.mt-on #mt-page .mt-tags button { min-height: 40px; padding: 0 12px; border: 1px solid var(--mt-accent); border-radius: 20px; }
+
+/* лорбук */
+body.mt-on .mt-entry { display: flex; align-items: stretch; margin-bottom: 8px; background: var(--mt-panel); border: 1px solid var(--mt-line); border-radius: 6px; }
+body.mt-on #mt-page .mt-entry-open { flex: 1; min-width: 0; padding: 10px 12px; text-align: left; }
+body.mt-on .mt-entry-open b { display: block; font: 400 17px/1.25 var(--mt-head); overflow-wrap: anywhere; }
+body.mt-on .mt-entry-open small { display: flex; align-items: center; gap: 8px; margin-top: 4px; color: var(--mt-dim); white-space: nowrap; overflow: hidden; }
+body.mt-on #mt-page .mt-entry-sw { flex: none; width: 66px; display: grid; place-items: center; border-left: 1px solid var(--mt-line); }
+body.mt-on .mt-entry.mt-off .mt-entry-open { opacity: .55; }
+body.mt-on .mt-badge { flex: none; padding: 1px 8px; font-style: normal; font-size: 12px; border: 1px solid var(--mt-line); border-radius: 10px; }
+body.mt-on .mt-badge.mt-always { border-color: var(--mt-accent); color: var(--mt-accent); }
+
+/* лист персонажа */
+body.mt-on .mt-sheet-head { display: flex; align-items: center; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--mt-line); }
+body.mt-on .mt-sheet-head b { font: 400 20px var(--mt-head); text-align: left; }
+body.mt-on #mt-page .mt-modes button { min-height: 46px; padding: 4px; border: 1px solid var(--mt-line); border-radius: 6px; line-height: 1.2; }
+body.mt-on #mt-page .mt-modes button[aria-pressed="true"] { background: var(--mt-accent); border-color: var(--mt-accent); color: var(--mt-on); }
+body.mt-on #completion_prompt_manager :is(.prompt-manager-toggle-action, .prompt-manager-edit-action, .prompt-manager-detach-action) { opacity: 1; }
+
+/* ── расширения ── */
+body.mt-on #mt-page .mt-tabs2 { grid-template-columns: 1fr 1fr; }
+body.mt-on #mt-page .mt-ext { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; margin-bottom: 6px; padding: 8px 12px; text-align: left;
+  background: var(--mt-panel); border: 1px solid var(--mt-line); border-radius: 6px; }
+body.mt-on .mt-ext > span { flex: 1; min-width: 0; }
+body.mt-on .mt-ext b { display: block; font: 400 17px/1.25 var(--mt-head); overflow-wrap: anywhere; }
+body.mt-on .mt-ext small { display: block; color: var(--mt-dim); }
+body.mt-on .mt-dot { flex: none; width: 10px; height: 10px; border: 1px solid var(--mt-dim); border-radius: 50%; }
+body.mt-on .mt-dot.mt-on-dot { background: var(--mt-accent); border-color: var(--mt-accent); }
+body.mt-on #mt-page > .mt-cta { margin: 0 0 12px; }
+body.mt-on .mt-native { text-align: left; font-size: 16px; }
+body.mt-on .mt-native > .inline-drawer { margin-bottom: 8px; padding: 10px; background: var(--mt-panel); border: 1px solid var(--mt-line); border-radius: 6px; }
+body.mt-on .mt-native .inline-drawer-header { background: var(--mt-me); border: 1px solid var(--mt-line); border-radius: 6px; padding: 8px 10px; color: var(--mt-text); }
+body.mt-on .mt-native :is(.text_pole, select, textarea) { color: var(--mt-text); border: 1px solid var(--mt-line); }
+
+/* ── все чаты ── */
+body.mt-on .mt-recent { display: flex; gap: 6px; margin-bottom: 8px; }
+body.mt-on #mt-page .mt-recent .mt-card { flex: 1; min-width: 0; margin: 0; }
+body.mt-on #mt-page .mt-recent .mt-all { flex: none; width: 62px; padding: 0 4px; font-size: 14px; line-height: 1.2; color: var(--mt-accent);
+  background: var(--mt-panel); border: 3px double var(--mt-line); border-radius: 6px; }
+body.mt-on .mt-chat-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 8px 12px; background: var(--mt-panel); border: 1px solid var(--mt-line); border-radius: 6px; }
+body.mt-on .mt-chat-head b { font: 400 20px var(--mt-head); text-align: left; }
+body.mt-on .mt-chat p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 4px 0; font-size: 15px; }
+body.mt-on #mt-page .mt-chat[aria-current="true"] { border-color: var(--mt-accent); }
+
+/* ── папки лорбуков, импорт ── */
+body.mt-on .mt-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+body.mt-on #mt-page .mt-tool { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; margin: 0; padding: 0 8px; font-size: 16px;
+  background: var(--mt-panel); border: 1px solid var(--mt-line); border-radius: 6px; cursor: pointer; }
+body.mt-on .mt-tool input[type="file"] { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+body.mt-on .mt-crumb { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+body.mt-on .mt-crumb b { min-width: 0; overflow-wrap: anywhere; font: 400 19px var(--mt-head); }
+body.mt-on .mt-grid .mt-wide { grid-column: 1 / -1; margin: 6px 0 0; }
+body.mt-on .mt-folder i { display: block; margin: 6px auto 10px; font-size: 54px; color: var(--mt-accent); }
+body.mt-on #mt-page .mt-tile[data-folder] b { white-space: normal; overflow-wrap: anywhere; font-size: 16px; }
+
+/* кнопка «Чаты» у карточки: значок над подписью, лёгкий оттенок акцента */
+body.mt-on #mt-page .mt-recent .mt-all { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 64px; font: 400 14px var(--mt-head);
+  background: color-mix(in srgb, var(--mt-accent) 14%, var(--mt-panel)); border: 1px solid color-mix(in srgb, var(--mt-accent) 55%, var(--mt-line)); }
+body.mt-on #mt-page .mt-recent .mt-all i { font-size: 19px; }
+body.mt-on #mt-page .mt-recent .mt-all:active { background: color-mix(in srgb, var(--mt-accent) 30%, var(--mt-panel)); }
+
+/* ── карточка персонажа и связи лорбуков ── */
+body.mt-on #mt-page .mt-fold { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 40px; text-align: left; font: 400 17px var(--mt-head); color: var(--mt-accent); }
+body.mt-on #mt-page .mt-fold[aria-expanded="true"] { margin-bottom: 10px; }
+body.mt-on .mt-save { position: sticky; bottom: -14px; display: flex; align-items: center; gap: 10px; margin: 0 -12px -14px; padding: 8px 12px; background: var(--mt-panel); border-top: 1px solid var(--mt-line); }
+body.mt-on .mt-save span { flex: 1; color: var(--mt-dim); text-align: left; }
+body.mt-on #mt-page .mt-save .mt-cta { width: auto; margin: 0; padding: 0 22px; min-height: 44px; }
+body.mt-on .mt-link { display: flex; gap: 6px; margin-bottom: 6px; }
+body.mt-on #mt-page .mt-link button { min-height: 44px; border: 1px solid var(--mt-line); border-radius: 6px; }
+body.mt-on #mt-page .mt-link-open { flex: 1; min-width: 0; padding: 6px 10px; text-align: left; overflow-wrap: anywhere; }
+body.mt-on #mt-page .mt-link-x { flex: none; width: 44px; font-size: 20px; color: #c0453f; }
+
+/* ── палитры: квадраты и конструктор ── */
+body.mt-on .mt-pal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+body.mt-on .mt-pal-head b { font: 400 19px var(--mt-head); }
+body.mt-on #mt-sheet .mt-pal-add { width: 44px; height: 44px; display: grid; place-items: center; font-size: 19px; color: var(--mt-accent); border: 1px solid var(--mt-accent); border-radius: 8px; }
+body.mt-on .mt-swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
+body.mt-on #mt-sheet .mt-swatch { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
+body.mt-on .mt-swatch > span { position: relative; display: block; aspect-ratio: 1; border: 2px solid; border-radius: 10px; overflow: hidden; }
+body.mt-on .mt-swatch i { position: absolute; left: 12%; right: 12%; top: 14%; height: 40%; display: grid; place-items: center; border: 1px solid; border-radius: 6px; font: normal 400 20px var(--mt-head); }
+body.mt-on .mt-swatch b { position: absolute; left: 12%; bottom: 12%; width: 22%; aspect-ratio: 1; border-radius: 50%; }
+body.mt-on .mt-swatch u { position: absolute; right: 12%; bottom: 14%; width: 46%; height: 18%; border-radius: 5px; text-decoration: none; }
+body.mt-on .mt-swatch[aria-pressed="true"] > span { outline: 3px solid var(--mt-accent); outline-offset: 2px; }
+body.mt-on .mt-swatch em { font-style: normal; font-size: 14px; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+body.mt-on #mt-sheet[data-kind="constructor"] { background: transparent; }
+body.mt-on #mt-sheet[data-kind="constructor"] .mt-panel { max-height: 65%; }
+body.mt-on .mt-colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 12px; }
+body.mt-on .mt-colors label { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0; font-size: 13px; text-align: center; }
+body.mt-on .mt-colors input[type="color"] { width: 100%; height: 48px; padding: 2px; background: none; border: 1px solid var(--mt-line); border-radius: 8px; }
+body.mt-on .mt-field input[type="text"] { flex: 1; min-width: 0; min-height: 44px; margin: 0; padding: 0 10px; }
+body.mt-on #mt-sheet .mt-modes button.mt-primary { background: var(--mt-accent); border-color: var(--mt-accent); color: var(--mt-on); }
+/* родные сообщения шириной 100%: с отступом слева они вылезали за край */
+body.mt-on #chat .mes { width: auto; }
+
+/* имя, аватар, теги, удаление */
+body.mt-on .mt-hero .mt-pair { margin-top: 8px; }
+body.mt-on #mt-page .mt-hero .mt-plain { margin: 0; }
+body.mt-on #mt-page .mt-upload { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+body.mt-on .mt-upload input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+body.mt-on .mt-addtag { display: flex; gap: 6px; }
+body.mt-on .mt-addtag input { flex: 1; min-width: 0; min-height: 44px; margin: 0; }
+body.mt-on #mt-page .mt-addtag .mt-plain { width: auto; margin: 0; padding: 0 14px; }
+body.mt-on #mt-page .mt-gap { margin: 0 0 12px; }
+/* карточки Библиотеки квадратные; на широком окне колонок становится больше, а не квадраты крупнее */
+body.mt-on .mt-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+body.mt-on #mt-page .mt-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; aspect-ratio: 1 / 1; padding: 8px; }
+body.mt-on #mt-page .mt-tile b { max-width: 100%; }
+body.mt-on #mt-page .mt-tile[data-folder] i { margin: 0 auto 8px; }
+
+/* ── меню: четыре квадрата ── */
+body.mt-on .mt-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px 0 8px; }
+body.mt-on #mt-sheet .mt-menu-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; aspect-ratio: 1 / 1; max-height: 180px; width: 100%; padding: 8px;
+  font: 400 17px/1.2 var(--mt-head); text-align: center; background: var(--mt-bg); border: 1px solid var(--mt-line); border-radius: 10px; }
+body.mt-on .mt-menu-tile i { font-size: 36px; color: var(--mt-accent); }
+body.mt-on .mt-sub-head { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--mt-line); }
+body.mt-on .mt-sub-head b { font: 400 19px var(--mt-head); }
+body.mt-on #mt-sheet .mt-back { width: 44px; height: 44px; display: grid; place-items: center; }
+body.mt-on .mt-swatches.mt-themes { grid-template-columns: 1fr 1fr; margin-top: 12px; }
+body.mt-on .mt-look-classic i, body.mt-on .mt-look-classic em { font-family: 'Alegreya SC', serif !important; }
+body.mt-on .mt-look-tech i, body.mt-on .mt-look-tech em { font-family: 'Russo One', sans-serif !important; }
+body.mt-on .mt-look-tech > span, body.mt-on .mt-look-tech i { border-radius: 0; }
+
+/* ═════ тема «Техно»: форма из макета киберпанка ═════ */
+body.mt-on.mt-theme-tech { --mt-head: 'Russo One', sans-serif; --mt-font: 'Exo 2', sans-serif; --mainFontFamily: 'Exo 2', sans-serif;
+  --mt-cut: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+body.mt-on.mt-theme-tech #mt-page, body.mt-on.mt-theme-tech #chat .mes_text, body.mt-on.mt-theme-tech #send_textarea { font-size: 15px; }
+body.mt-on.mt-theme-tech #mt-top h2 { text-transform: uppercase; font-size: 18px; }
+/* срезанные углы и одна тонкая рамка вместо двойной */
+body.mt-on.mt-theme-tech :is(.mt-card, .mt-tile, .mt-cta, .mt-persona, .mt-card2, .mt-ext, .mt-entry, .mt-chat-head, .mt-tool, .mt-all, .mt-menu-tile),
+body.mt-on.mt-theme-tech #chat .mes, body.mt-on.mt-theme-tech #send_but { border-width: 1px; border-style: solid; border-radius: 0; clip-path: var(--mt-cut); }
+body.mt-on.mt-theme-tech #chat .mes { border-width: 0 0 0 3px; border-left-color: var(--mt-accent); }
+body.mt-on.mt-theme-tech :is(.mt-persona, .mt-card2) { border-width: 0 0 0 3px; border-left-color: var(--mt-accent); }
+body.mt-on.mt-theme-tech :is(.mt-ava, .mt-portrait .mt-ava, .mt-dot) { border-radius: 0; }
+body.mt-on.mt-theme-tech #chat .mesAvatarWrapper :is(.avatar, .avatar img) { border-radius: 0 !important; }
+body.mt-on.mt-theme-tech :is(.text_pole, textarea, select, input, .mt-chips button, .mt-tabs, .mt-plain, .mt-modes button, .mt-badge, .mt-label, .mt-pal-add, .mt-actions button, .mt-tags button, .mt-link button),
+body.mt-on.mt-theme-tech .mt-swatch > span, body.mt-on.mt-theme-tech .mt-swatch i, body.mt-on.mt-theme-tech .drawer-content :is(.menu_button, .inline-drawer-header, .standoutHeader) { border-radius: 0 !important; }
+body.mt-on.mt-theme-tech :is(.mt-panel, #options) { border-radius: 0 !important; }
+body.mt-on.mt-theme-tech :is(.mt-toggle, .mt-toggle::after, .mt-grip) { border-radius: 0; }
+
+/* ── в чате нижней панели нет: не мешает печатать; назад — стрелкой в шапке ── */
+body.mt-on[data-mt-view="chat"] { --mt-st: var(--mt-top-h); --mt-sb: env(safe-area-inset-bottom); }
+body.mt-on[data-mt-view="chat"] #mt-nav { display: none; }
+
+/* ── меню сверху: под шапкой ── */
+body.mt-on.mt-nav-top { --mt-st: calc(var(--mt-top-h) + 60px); --mt-sb: env(safe-area-inset-bottom); }
+body.mt-on.mt-nav-top[data-mt-view="chat"] { --mt-st: var(--mt-top-h); }
+body.mt-on.mt-nav-top #mt-nav { inset: var(--mt-top-h) 0 auto 0; height: 60px; padding: 4px; border-top: 0; border-bottom: 1px solid var(--mt-line); }
+/* листы при меню сверху по-прежнему выезжают снизу и накрывают весь низ */
+body.mt-on.mt-nav-top #mt-sheet { inset: var(--mt-st) 0 0 0; }
+/* правила классики с #mt-page сильнее общих: повторяем рамку «Техно» с той же силой */
+body.mt-on.mt-theme-tech #mt-page :is(.mt-card, .mt-tile, .mt-all) { border-width: 1px; border-style: solid; border-radius: 0; }
+body.mt-on.mt-nav-top .mt-panel { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+/* конверт и в «Техно» без плашки и рамки */
+body.mt-on.mt-theme-tech #send_but { border: 0; clip-path: none; }

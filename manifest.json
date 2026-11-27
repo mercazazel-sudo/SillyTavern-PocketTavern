@@ -1,0 +1,14 @@
+{
+  "display_name": "Pocket Tavern",
+  "loading_order": 20,
+  "js": "index.js",
+  "css": "style.css",
+  "author": "Azazel",
+  "version": "0.1.0",
+  "minimum_client_version": "1.18.0",
+  "auto_update": true,
+  "hooks": {
+    "activate": "init"
+  },
+  "homePage": "https://github.com/mercazazel-sudo/SillyTavern-PocketTavern"
+}
