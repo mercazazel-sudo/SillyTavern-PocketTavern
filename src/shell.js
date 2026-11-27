@@ -14,6 +14,7 @@ import { newCharPage, newPersonaPage } from './page-new.js';
 import * as pal from './palettes.js';
 import { BIG_AVA_KEY, startSharp } from './sharp.js';
 import { startBackButton } from './backbutton.js';
+import { startSwipeDown } from './swipedown.js';
 import { move as moveThumb, startThumbs } from './thumbs.js';
 import { cover, coverAva } from './covers.js';
 
@@ -46,6 +47,8 @@ const SHEET_BACK = { 'menu-main': 'menu', 'menu-look': 'menu', bg: 'menu', palet
 const MENU_TILES = [['menu-main', 'Основные настройки', 'fa-sliders'], ['extensions', 'Расширения', 'fa-cubes'], ['background', 'Фон', 'fa-image'], ['menu-look', 'Внешний вид', 'fa-palette']];
 
 const button = (act, icon, label) => `<button type="button" class="mt-ico" data-act="${act}" aria-label="${label}">${svg(icon)}</button>`;
+// в Таверне нет контурной звезды в значках: своя, залитая она или нет решают стили
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-linejoin="round" d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6-4.5-4.2 6.1-.8z"/></svg>';
 const plain = text => String(text).replace(/<[^>]*>/g, ' ').replace(/[*_`~#>]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
 
 export function startShell(doc) {
@@ -188,21 +191,23 @@ export function startShell(doc) {
         .map(p => `<button type="button" class="mt-tile" data-persona-page="${esc(p.id)}" aria-pressed="${p.id === me?.id}">${ava('persona', p.id, p.name)}<b>${esc(p.name)}</b>${p.id === me?.id ? '<small>выбрана</small>' : ''}</button>`)
         .join('') || none;
     }
-    const isFav = ch => ch.fav === true || ch.fav === 'true' || ch.data?.extensions?.fav === true;
-    const found = state.filter === 'groups'
-      ? c.groups.filter(g => g.name.toLowerCase().includes(q))
-        .map(g => `<button type="button" class="mt-tile" data-group="${esc(g.id)}"><span class="mt-ava">${esc(g.name.slice(0, 1))}</span><b>${esc(g.name)}</b></button>`)
-      : c.characters.filter(ch => ch.name.toLowerCase().includes(q) && (state.filter !== 'fav' || isFav(ch)))
-        .sort((a, b) => a.name.localeCompare(b.name, 'ru'))
-        .map(ch => `<button type="button" class="mt-tile" data-char="${esc(ch.avatar)}">${ava('avatar', ch.avatar, ch.name)}<b>${esc(ch.name)}</b></button>`);
-    return found.join('') || none;
+    const found = c.characters.filter(ch => ch.name.toLowerCase().includes(q) && (state.filter !== 'fav' || st.isFavorite(ch)))
+      .sort((a, b) => a.name.localeCompare(b.name, 'ru'))
+      .map(ch => {
+        const fav = st.isFavorite(ch);
+        // звёздочка — соседняя кнопка поверх угла: кнопку в кнопку не вложить
+        return `<div class="mt-cell"><button type="button" class="mt-tile" data-char="${esc(ch.avatar)}">${ava('avatar', ch.avatar, ch.name)}<b>${esc(ch.name)}</b></button>
+          <button type="button" class="mt-star" data-star="${esc(ch.avatar)}" aria-pressed="${fav}" aria-label="В избранном: ${esc(ch.name)}">${STAR}</button></div>`;
+      });
+    if (found.length) return found.join('');
+    return state.filter === 'fav' && !q ? '<p class="mt-empty">В избранном пусто.</p>' : none;
   };
 
   const peopleHtml = () => {
     const tabs = state.fresh ? '' : `<div class="mt-tabs" role="tablist">${Object.entries(TABS)
       .map(([key, tab]) => `<button type="button" role="tab" data-tab="${key}" aria-selected="${state.tab === key}">${tab.label}</button>`).join('')}</div>`;
     const chips = {
-      chars: [['all', 'Все'], ['fav', 'Избранное'], ['groups', 'Группы']].filter(([key]) => !(state.fresh && key === 'groups')),
+      chars: [],
       lore: [['all', 'Все'], ['active', 'Включённые']],
       personas: [],
     }[state.tab];
@@ -214,8 +219,10 @@ export function startShell(doc) {
           <label class="mt-tool">Импорт<input type="file" data-import accept=".json,.lorebook,.png"></label>
           <button type="button" class="mt-tool" data-act="folder-rename">Переименовать</button>
           <button type="button" class="mt-tool" data-act="folder-remove">Удалить папку</button></div>`;
-    const charTools = state.tab === 'chars' && !state.fresh
-      ? '<div class="mt-tools"><label class="mt-tool">Импорт персонажей<input type="file" multiple data-import-char accept=".png,.json,.yaml,.yml,.charx,.byaf"></label></div>' : '';
+    // при выборе для нового чата импорта нет, остаётся одно «Избранное»
+    const charTools = state.tab === 'chars'
+      ? `<div class="mt-tools">${state.fresh ? '' : '<label class="mt-tool">Импорт персонажей<input type="file" multiple data-import-char accept=".png,.json,.yaml,.yml,.charx,.byaf"></label>'}
+          <button type="button" class="mt-tool" data-favonly aria-pressed="${state.filter === 'fav'}">${STAR}Избранные</button></div>` : '';
     return `${tabs}${state.tab === 'lore' ? folderTools : charTools}<input type="search" class="mt-search text_pole" aria-label="Поиск" placeholder="Поиск по имени" value="${esc(state.query)}">
       ${chips.length ? `<div class="mt-chips">${chips.map(([key, label]) => `<button type="button" data-filter="${key}" aria-pressed="${state.filter === key}">${label}</button>`).join('')}</div>` : ''}
       <div class="mt-grid">${tiles()}</div>`;
@@ -447,11 +454,15 @@ export function startShell(doc) {
   };
 
   const foreign = event => !!event.target.closest?.('.mt-native');
+  const starring = new Set();
+  const closeSheet = () => { state.sheet = ''; renderSheet(); renderNav(); renderTop(); };
+  // в конструкторе палитры шторку не смахнуть, как и не закрыть тапом мимо: пропала бы работа
+  startSwipeDown(sheet, { listen, close: closeSheet, allowed: () => !pal.inConstructor() });
   const onClick = event => {
     if (foreign(event)) return;
     const el = event.target.closest('button');
     if (!el) {
-      if (event.target === sheet && !pal.inConstructor()) { state.sheet = ''; renderSheet(); renderNav(); renderTop(); }
+      if (event.target === sheet && !pal.inConstructor()) closeSheet();
       return;
     }
     const d = el.dataset;
@@ -512,7 +523,14 @@ export function startShell(doc) {
       if (state.fresh) characterAction('new');
       else { state.sheet = 'char'; renderSheet(); }
     }
-    else if (d.group) st.attempt('открыть группу', async () => { await st.openGroup(d.group); go('chat'); });
+    else if (d.favonly !== undefined) { state.filter = state.filter === 'fav' ? 'all' : 'fav'; redrawPeople(); }
+    else if (d.star) st.attempt('изменить избранное', async () => {
+      if (starring.has(d.star)) return;   // двойное касание не должно вернуть как было
+      starring.add(d.star);
+      try { await st.setFavorite(d.star, !st.isFavorite(st.ctx().characters.find(ch => ch.avatar === d.star))); }
+      finally { starring.delete(d.star); }
+      redrawPeople();
+    });
   };
 
   for (const root of [top, page, nav, sheet]) {

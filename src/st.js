@@ -204,11 +204,17 @@ export async function openCharacter(avatar, { fresh = false } = {}) {
   }
 }
 
-export async function openGroup(id) {
-  const group = ctx().groups.find(g => g.id === id);
-  if (!group) throw new Error(`группа ${id} не найдена`);
-  ensureIdle();
-  const { openGroupById } = await import('/scripts/group-chats.js');
-  if (await openGroupById(id) === false) throw new Error('Таверна не открыла группу.');
+export const isFavorite = ch => ch?.fav === true || ch?.fav === 'true' || ch?.data?.extensions?.fav === true;
+/** Отметка пишется в карточку туда же, куда её кладёт родной редактор: в корень и в extensions. */
+export async function setFavorite(avatar, on) {
+  const index = () => ctx().characters.findIndex(ch => ch.avatar === avatar);
+  if (index() < 0) throw new Error('персонаж не найден');
+  const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, fav: String(on), data: { extensions: { fav: on } } }) });
+  if (!res.ok) throw new Error(`сервер не сохранил отметку (HTTP ${res.status}).`);
+  const { getOneCharacter, printCharactersDebounced } = await import('/script.js');
+  await getOneCharacter(avatar);
+  printCharactersDebounced?.();   // родной список и быстрые избранные тоже должны увидеть отметку
+  if (isFavorite(ctx().characters[index()]) !== on) throw new Error('карточка не перечиталась после записи.');
+  // иначе следующее сохранение из родной формы вернуло бы старую отметку
+  await refreshNativeForm(index());
 }
-

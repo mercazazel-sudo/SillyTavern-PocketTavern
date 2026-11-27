@@ -453,3 +453,17 @@ body.mt-on #send_textarea { flex: 1 1 0 !important; min-width: 96px; width: auto
 
 body.mt-on .mt-link-name { flex: 1; min-width: 0; display: flex; align-items: center; min-height: 44px; padding: 6px 10px; border: 1px solid var(--mt-line); border-radius: 6px; overflow-wrap: anywhere; }
 body.mt-on.mt-theme-tech .mt-link-name { border-radius: 0; }
+
+/* шторку тянут вниз: прокрутка не передаётся странице под ней, за полоску легко ухватиться */
+body.mt-on .mt-panel { overscroll-behavior: contain; }
+body.mt-on .mt-grip { position: relative; touch-action: none; }
+body.mt-on .mt-grip::before { content: ""; position: absolute; inset: -10px -60px -8px; }
+
+/* избранное: звёздочка в углу карточки персонажа и кнопка рядом с импортом */
+body.mt-on .mt-cell { position: relative; display: grid; min-width: 0; }
+body.mt-on #mt-page .mt-star { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; font-size: 20px; color: var(--mt-dim); }
+body.mt-on #mt-page .mt-star[aria-pressed="true"] { color: var(--mt-accent); }
+body.mt-on #mt-page button.mt-tool[data-favonly] { gap: 8px; }
+body.mt-on #mt-page button.mt-tool[data-favonly][aria-pressed="true"] { color: var(--mt-accent); border-color: var(--mt-accent); }
+body.mt-on #mt-page .mt-star svg { width: 24px; height: 24px; }
+body.mt-on #mt-page :is(.mt-star, [data-favonly])[aria-pressed="true"] svg { fill: currentColor; }
