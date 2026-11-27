@@ -3,7 +3,7 @@ import * as st from './st.js';
 
 const ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10', chat: 'M4 5h16v11H9l-5 4z',
-  people: 'M4 5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0-2 2zM4 19a2 2 0 0 0 2 2h14v-4M8 7h8',
+  people: 'M5 5.5A2.5 2.5 0 0 1 7.5 3H19v14H7.5a2 2 0 0 0 0 4H19v-4M5 5.5V19M11.5 3v9l2.25-2 2.25 2V3',
   menu: 'M4 6h16M4 12h16M4 18h16', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14',
 };
 export const svg = name => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
