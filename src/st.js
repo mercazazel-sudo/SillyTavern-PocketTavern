@@ -130,6 +130,26 @@ export async function openChat(avatar, file) {
   if (ctx().getCurrentChatId() !== name) await ctx().openCharacterChat(name);
 }
 
+/**
+ * Удаляет один чат персонажа родной функцией Таверны. Если удаляется открытый сейчас чат, сначала уходим на другой
+ * (или на новый): иначе он остался бы на экране и мог записаться обратно.
+ */
+export async function deleteChat(avatar, file, others) {
+  ensureIdle();
+  const name = String(file).replace(/\.jsonl$/, '');
+  const index = ctx().characters.findIndex(ch => ch.avatar === avatar);
+  if (index < 0) throw new Error('персонаж не найден');
+  if (String(ctx().characterId) === String(index) && ctx().getCurrentChatId() === name) {
+    if (others.length) await ctx().openCharacterChat(String(others[0]).replace(/\.jsonl$/, ''));
+    else await (await import('/script.js')).doNewChat();
+    if (ctx().getCurrentChatId() === name) throw new Error('Таверна не переключилась с этого чата, удалять не стал.');
+  }
+  const { deleteCharacterChatByName, getPastCharacterChats } = await import('/script.js');
+  await deleteCharacterChatByName(index, name);
+  // при отказе сервера Таверна молчит: проверяем, что файла больше нет
+  if ((await getPastCharacterChats(index)).some(chat => chat.file_name.replace(/\.jsonl$/, '') === name)) throw new Error('Таверна не удалила чат.');
+}
+
 export async function openCharacter(avatar, { fresh = false } = {}) {
   await selectByAvatar(avatar);
   if (fresh) {

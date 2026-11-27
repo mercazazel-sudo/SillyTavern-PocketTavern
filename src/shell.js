@@ -569,7 +569,8 @@ export function startShell(doc) {
     const changed = chatKey() !== lastChat;
     lastChat = chatKey();
     const open = st.chatIsOpen();
-    if (changed && open && state.view !== 'chat') go('chat');
+    if (state.view === 'sub' && state.sub.busy) renderTop();   // страница сама переключает чат и остаётся на месте
+    else if (changed && open && state.view !== 'chat') go('chat');
     else if (changed && !open && state.view === 'chat') go('home');
     else renderTop();
     syncPersona();

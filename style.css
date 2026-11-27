@@ -432,3 +432,10 @@ body.mt-on.mt-theme-tech .mt-ava.mt-cover { border-radius: 0; }
 body.mt-on.mt-big-ava #chat .mesAvatarWrapper { width: 90px; }
 body.mt-on.mt-big-ava #chat .mesAvatarWrapper .avatar, body.mt-on.mt-big-ava #chat .mesAvatarWrapper .avatar img { width: 90px; height: 120px; border-radius: 8px; object-fit: cover; }
 body.mt-on.mt-big-ava #chat .ch_name { min-height: 120px; padding-left: 100px; }
+
+/* ── удаление чата: корзина в углу карточки, напротив даты ── */
+body.mt-on .mt-chat-row { position: relative; margin-bottom: 8px; }
+body.mt-on #mt-page .mt-chat-row .mt-card { margin: 0; }
+body.mt-on #mt-page .mt-chat-row .mt-card b { padding-right: 44px; }
+body.mt-on #mt-page .mt-chat-drop { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--mt-dim); font-size: 16px; }
+body.mt-on #mt-page .mt-chat-drop:active { color: #d9534f; }
