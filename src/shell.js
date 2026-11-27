@@ -12,6 +12,7 @@ import { cardPage } from './page-card.js';
 import { linksPage } from './page-links.js';
 import * as pal from './palettes.js';
 import { BIG_AVA_KEY, startSharp } from './sharp.js';
+import { startBackButton } from './backbutton.js';
 import { move as moveThumb, startThumbs } from './thumbs.js';
 import { cover, coverAva } from './covers.js';
 
@@ -39,6 +40,8 @@ const MAIN_SETTINGS = ['rm_api_block', 'left-nav-panel', 'AdvancedFormatting', '
 const NAV_KEY = 'mt_nav';   // где нижняя панель: bottom | top
 const AVA_SIZES = [['small', 'Маленькие'], ['big', 'Крупные']];   // аватарки у сообщений
 const NAV_PLACES = [['bottom', 'Внизу'], ['top', 'Вверху']];
+// куда ведёт «назад» из листа; остальные листы просто закрываются
+const SHEET_BACK = { 'menu-main': 'menu', 'menu-look': 'menu', bg: 'menu', palette: 'menu-look', theme: 'menu-look', 'nav-place': 'menu-look', 'chat-ava': 'menu-look', chatmenu: 'menu-look' };
 const MENU_TILES = [['menu-main', 'Основные настройки', 'fa-sliders'], ['extensions', 'Расширения', 'fa-cubes'], ['background', 'Фон', 'fa-image'], ['menu-look', 'Внешний вид', 'fa-palette']];
 
 const button = (act, icon, label) => `<button type="button" class="mt-ico" data-act="${act}" aria-label="${label}">${svg(icon)}</button>`;
@@ -599,6 +602,34 @@ export function startShell(doc) {
   const avatarWatcher = new MutationObserver(refreshSub);
   if (avatars) avatarWatcher.observe(avatars, { childList: true });
   off.push(() => { avatarWatcher.disconnect(); clearTimeout(refreshTimer); state.sub?.leave?.(); });
+
+  // ── кнопка «назад» телефона: по одному слою за нажатие, сверху вниз ──
+  const popup = () => [...doc.querySelectorAll('dialog.popup[open]')].pop();
+  const zoomed = () => [...doc.querySelectorAll('.zoomed_avatar')].find(el => !el.closest('#zoomed_avatar_template'));
+  const editing = () => (state.view === 'chat' ? doc.querySelector('#chat .edit_textarea')?.closest('.mes')?.querySelector('.mes_edit_cancel') : null);
+  const stepBack = () => {
+    if (body.classList.contains('mt-deleting')) return;
+    const dialog = popup();
+    // как Escape: окно, которое закрывать нельзя, само это и отклонит
+    if (dialog) dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    else if (zoomed()) $(zoomed()).find('.dragClose').trigger('click');
+    else if (chatMenu.isOpen()) chatMenu.close();
+    else if (state.sheet) {
+      if (state.sheet === 'palette' && pal.inConstructor()) pal.paletteClick({ palact: 'cancel' });
+      else state.sheet = SHEET_BACK[state.sheet] ?? '';
+      renderSheet(); renderNav(); renderTop();
+    }
+    else if (openDrawerId()) closeDrawers();
+    else if (editing()) $(editing()).trigger('click');
+    else if (state.view === 'sub') actions['sub-back']();
+    else if (state.view === 'people' && state.folder) actions['folder-close']();
+    else if (state.view !== 'home') go('home');
+  };
+  const back = startBackButton(window, {
+    canBack: () => state.view !== 'home' || !!state.sheet || !!openDrawerId() || !!popup() || !!zoomed() || chatMenu.isOpen(),
+    step: stepBack,
+  });
+  off.push(() => back.stop());
 
   render();
   if (state.view === 'home') loadHome();

@@ -25,7 +25,7 @@ export function startChatMenu(doc, { lore: openLore }) {
   const regenerate = doc.getElementById('option_regenerate');
   if (!options || !button || !regenerate) {
     report('меню чата', new Error('нет родного меню чата'));
-    return { html: () => '<p class="mt-note">Меню чата не найдено.</p>', toggle() {}, preset() {}, stop() {} };
+    return { html: () => '<p class="mt-note">Меню чата не найдено.</p>', toggle() {}, preset() {}, stop() {}, isOpen: () => false, close() {} };
   }
   const content = options.querySelector('.options-content') ?? options;
   const off = [];
@@ -183,6 +183,8 @@ export function startChatMenu(doc, { lore: openLore }) {
       return `<div class="mt-modes mt-two"><button type="button" data-menupreset="all">Показать всё</button><button type="button" data-menupreset="regen">Только перегенерация</button></div>${groups.join('')}`;
     },
     toggle(key) { if (!hidden.delete(key)) hidden.add(key); store(); },
+    isOpen: () => getComputedStyle(options).display !== 'none',
+    close: closeMenu,
     preset(name) {
       hidden.clear();
       if (name === 'regen') {
