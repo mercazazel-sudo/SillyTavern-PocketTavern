@@ -10,6 +10,7 @@ import { chatsPage } from './page-chats.js';
 import * as shelf from './folders.js';
 import { cardPage } from './page-card.js';
 import { linksPage } from './page-links.js';
+import { newCharPage, newPersonaPage } from './page-new.js';
 import * as pal from './palettes.js';
 import { BIG_AVA_KEY, startSharp } from './sharp.js';
 import { startBackButton } from './backbutton.js';
@@ -213,7 +214,9 @@ export function startShell(doc) {
           <label class="mt-tool">Импорт<input type="file" data-import accept=".json,.lorebook,.png"></label>
           <button type="button" class="mt-tool" data-act="folder-rename">Переименовать</button>
           <button type="button" class="mt-tool" data-act="folder-remove">Удалить папку</button></div>`;
-    return `${tabs}${state.tab === 'lore' ? folderTools : ''}<input type="search" class="mt-search text_pole" aria-label="Поиск" placeholder="Поиск по имени" value="${esc(state.query)}">
+    const charTools = state.tab === 'chars' && !state.fresh
+      ? '<div class="mt-tools"><label class="mt-tool">Импорт персонажей<input type="file" multiple data-import-char accept=".png,.json,.yaml,.yml,.charx,.byaf"></label></div>' : '';
+    return `${tabs}${state.tab === 'lore' ? folderTools : charTools}<input type="search" class="mt-search text_pole" aria-label="Поиск" placeholder="Поиск по имени" value="${esc(state.query)}">
       ${chips.length ? `<div class="mt-chips">${chips.map(([key, label]) => `<button type="button" data-filter="${key}" aria-pressed="${state.filter === key}">${label}</button>`).join('')}</div>` : ''}
       <div class="mt-grid">${tiles()}</div>`;
   };
@@ -256,7 +259,7 @@ export function startShell(doc) {
     else if (state.sheet === 'char') {
       const ch = st.ctx().characters.find(c => c.avatar === state.charId);
       rows = ch ? `<div class="mt-sheet-head">${ava('avatar', ch.avatar, ch.name)}<b>${esc(ch.name)}</b></div>`
-        + row('data-charact="chat"', 'Открыть чат') + row(`data-chats="${esc(ch.avatar)}"`, 'Все чаты') + row('data-charact="new"', 'Новый чат') + row(`data-card="${esc(ch.avatar)}"`, 'Редактировать карточку') + row(`data-links="${esc(ch.avatar)}"`, 'Лорбуки') : '';
+        + row('data-charact="chat"', 'Открыть чат') + row(`data-chats="${esc(ch.avatar)}"`, 'Все чаты') + row('data-charact="new"', 'Новый чат') + row(`data-card="${esc(ch.avatar)}"`, 'Редактировать карточку') + row(`data-links="${esc(ch.avatar)}"`, 'Лорбуки') + row('data-export="png"', 'Экспорт в PNG') + row('data-export="json"', 'Экспорт в JSON') : '';
     }
     else if (state.sheet === 'folder') {
       rows = `<div class="mt-label">В папку «${esc(state.folder)}»</div>` + (state.books ?? []).map(book => {
@@ -328,10 +331,14 @@ export function startShell(doc) {
   };
   const openSub = (kind, key) => st.attempt('открыть страницу', async () => {
     const from = state.view;
-    const tab = { lore: 'lore', persona: 'personas', ext: '', chats: from === 'home' ? '' : 'chars', card: 'chars', links: from === 'chat' ? '' : 'chars' }[kind];
+    const tab = { newchar: 'chars', newpersona: 'personas', lore: 'lore', persona: 'personas', ext: '', chats: from === 'home' ? '' : 'chars', card: 'chars', links: from === 'chat' ? '' : 'chars' }[kind];
     // куда уходим со страницы: в свою вкладку библиотеки, а из расширений — на главную
     const back = ['links', 'ext'].includes(kind) && from === 'chat' ? 'chat' : '';
-    const close = ({ drawer, view } = {}) => { if (view || back) go(view || back); else if (tab) go('people', { tab }); else go('home'); if (drawer) toggleDrawer(drawer); };
+    const close = ({ drawer, view, create } = {}) => {
+      if (view || back) go(view || back); else if (tab) go('people', { tab }); else go('home');
+      if (drawer) toggleDrawer(drawer);
+      if (create) $(create).trigger('click');   // родная кнопка «создать» внутри открытого ящика
+    };
     // родной редактор карточки работает только с открытым персонажем: открываем его и показываем форму
     const native = async avatar => {
       await st.openCharacter(avatar);
@@ -339,7 +346,7 @@ export function startShell(doc) {
       toggleDrawer('right-nav-panel');
       $('#rm_button_selected_ch').trigger('click');
     };
-    const sub = { lore: lorePage, persona: personaPage, ext: extPage, chats: chatsPage, card: cardPage, links: linksPage }[kind](key, { redraw: redrawSub, close, native, open: openSub, scrollTop: () => page.scrollTop });
+    const sub = { newchar: newCharPage, newpersona: newPersonaPage, lore: lorePage, persona: personaPage, ext: extPage, chats: chatsPage, card: cardPage, links: linksPage }[kind](key, { redraw: redrawSub, close, native, open: openSub, scrollTop: () => page.scrollTop });
     sub.exit = () => close();
     sub.kind = kind;
     const asked = moves;
@@ -386,9 +393,7 @@ export function startShell(doc) {
         });
         return;
       }
-      const [drawer, control] = state.tab === 'chars' ? ['right-nav-panel', '#rm_button_create'] : ['PersonaManagement', '#create_dummy_persona'];
-      toggleDrawer(drawer);
-      $(control).trigger('click');
+      openSub(state.tab === 'chars' ? 'newchar' : 'newpersona');
     },
     'all-personas': () => go('people', { tab: 'personas' }),
     'folder-new': () => st.attempt('создать папку', async () => {
@@ -490,6 +495,12 @@ export function startShell(doc) {
     }
     else if (d.personaPage) openSub('persona', d.personaPage);
     else if (d.charact) characterAction(d.charact);
+    else if (d.export) {
+      const avatar = state.charId;
+      state.sheet = '';
+      renderSheet();
+      st.attempt('выгрузить карточку', () => st.exportCharacter(avatar, d.export));
+    }
     else if (d.chats) { state.sheet = ''; renderSheet(); openSub('chats', d.chats); }
     else if (d.card) { state.sheet = ''; renderSheet(); openSub('card', d.card); }
     else if (d.links) { state.sheet = ''; renderSheet(); openSub('links', d.links); }
@@ -528,6 +539,16 @@ export function startShell(doc) {
   // миниатюра не загрузилась: убираем картинку, остаётся буква
   listen(page, 'error', e => { if (e.target.tagName === 'IMG' && !foreign(e)) e.target.remove(); }, true);
   listen(page, 'change', e => { if (state.view === 'sub' && !foreign(e)) st.attempt('изменить', () => state.sub.change(e.target)); });
+  listen(page, 'change', e => {
+    if (state.view !== 'people' || !e.target.matches('[data-import-char]')) return;
+    const files = [...(e.target.files ?? [])];
+    e.target.value = '';
+    if (files.length) st.attempt('импортировать персонажей', async () => {
+      const added = await st.importCharacters(files);
+      if (added > 0) globalThis.toastr?.success?.(`Добавлено персонажей: ${added}.`);
+      redrawPeople();
+    });
+  });
   listen(page, 'change', e => {
     if (state.view !== 'people' || !e.target.matches('[data-import]')) return;
     const file = e.target.files?.[0];

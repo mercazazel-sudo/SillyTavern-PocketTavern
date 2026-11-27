@@ -1,0 +1,134 @@
+/**
+ * Создание персонажа и персоны в оформлении темы. Всё записывается маршрутами и функциями самой Таверны.
+ * Набранное хранится до создания: уход со страницы (в том числе кнопкой «назад») его не теряет.
+ */
+import * as st from './st.js';
+import { prepare } from './identity.js';
+import { esc } from './ui.js';
+
+const blankChar = () => ({ name: '', description: '', first_mes: '', personality: '', scenario: '', mes_example: '', system_prompt: '', post_history_instructions: '', creator_notes: '', tags: '', file: null, preview: '', more: false });
+const blankPersona = () => ({ name: '', title: '', description: '', file: null, preview: '' });
+let charDraft = blankChar();
+let personaDraft = blankPersona();
+
+const MAIN = [['description', 'Описание', 10], ['first_mes', 'Первое сообщение', 8]];
+const MORE = [['personality', 'Характер', 4], ['scenario', 'Сценарий', 4], ['mes_example', 'Примеры диалога', 6], ['system_prompt', 'Системный промпт', 4],
+  ['post_history_instructions', 'Инструкции после истории', 4], ['creator_notes', 'Заметки автора (модели не уходят)', 4]];
+
+const area = (draft, [key, label, rows]) => `<label class="mt-block"><span>${label}</span><textarea class="text_pole" rows="${rows}" data-field="${key}">${esc(draft[key])}</textarea></label>`;
+const line = (draft, key, label, placeholder = '') => `<label class="mt-block"><span>${label}</span><input type="text" class="text_pole" data-field="${key}" value="${esc(draft[key])}" placeholder="${placeholder}"></label>`;
+const portrait = draft => `<div class="mt-portrait"><span class="mt-ava" aria-hidden="true">${esc(draft.name.slice(0, 1))}${draft.preview ? `<img src="${esc(draft.preview)}" alt="">` : ''}</span></div>
+  <label class="mt-plain mt-upload">${draft.preview ? 'Сменить картинку' : 'Выбрать картинку'}<input type="file" accept="image/*" data-field="file"></label>`;
+
+function choose(draft, target) {
+  const file = target.files?.[0];
+  target.value = '';
+  if (!file) return false;
+  if (draft.preview) URL.revokeObjectURL(draft.preview);
+  Object.assign(draft, { file, preview: URL.createObjectURL(file) });
+  return true;
+}
+const drop = draft => { if (draft.preview) URL.revokeObjectURL(draft.preview); };
+
+/** Общая часть обеих страниц. */
+function page({ title, draft, body, create, native, redraw }) {
+  let busy = false;
+  return {
+    title: () => title,
+    load: async () => {},
+    html: () => `${body(draft())}<button type="button" class="mt-cta" data-sub="create">Создать</button>
+      <button type="button" class="mt-plain" data-sub="native">Родной редактор Таверны</button>`,
+    async click(el) {
+      const { sub } = el.dataset;
+      if (sub === 'more') { draft().more = !draft().more; redraw(); }
+      else if (sub === 'native') native();
+      else if (sub === 'create') {
+        if (busy) return;   // двойное касание не должно создать двоих
+        if (!draft().name.trim()) { globalThis.toastr?.warning?.('Сначала нужно имя.'); return; }
+        busy = true;
+        try { await create(); }
+        finally { busy = false; }
+      }
+    },
+    input(target) {
+      const field = target.dataset.field;
+      if (field && field !== 'file') draft()[field] = target.value;
+    },
+    change(target) { if (target.dataset.field === 'file' && choose(draft(), target)) redraw(); },
+  };
+}
+
+async function makeCharacter() {
+  const d = charDraft;
+  const name = d.name.trim();
+  // из «???» сервер сделает пустое имя файла, и персонаж пропадёт из списка
+  const { getSanitizedFilename } = await import('/scripts/utils.js');
+  if (!await getSanitizedFilename(name)) throw new Error('такое имя не годится для файла.');
+  const form = new FormData();
+  form.append('ch_name', name);
+  for (const [key] of [...MAIN, ...MORE]) form.append(key, d[key]);
+  form.append('fav', 'false');
+  form.append('tags', d.tags);
+  if (d.file) form.append('avatar', await prepare(d.file));
+  const res = await fetch('/api/characters/create', { method: 'POST', headers: st.ctx().getRequestHeaders({ omitContentType: true }), body: form });
+  if (!res.ok) throw new Error(`сервер не создал персонажа (HTTP ${res.status}).`);
+  const avatar = await res.text();
+  const { getCharacters } = await import('/script.js');
+  await getCharacters();
+  if (!st.ctx().characters.some(ch => ch.avatar === avatar)) throw new Error('персонаж создан, но не появился в списке: обнови страницу.');
+  const tags = d.tags.split(',').map(t => t.trim()).filter(Boolean);
+  drop(d);
+  charDraft = blankChar();
+  // сами теги Таверны живут отдельно от карточки
+  const { addTag } = await import('./identity.js');
+  for (const tag of tags) await st.attempt('добавить тег', () => addTag(avatar, tag));
+  return avatar;
+}
+
+export function newCharPage(_, { redraw, open, close }) {
+  return page({
+    title: 'Новый персонаж',
+    draft: () => charDraft,
+    redraw,
+    native: () => close({ drawer: 'right-nav-panel', create: '#rm_button_create' }),
+    create: async () => open('card', await makeCharacter()),
+    body: d => `<section class="mt-card2 mt-hero">${portrait(d)}</section>
+      <section class="mt-card2">${line(d, 'name', 'Имя')}${line(d, 'tags', 'Теги через запятую')}</section>
+      ${MAIN.map(field => `<section class="mt-card2">${area(d, field)}</section>`).join('')}
+      <section class="mt-card2"><button type="button" class="mt-fold" data-sub="more" aria-expanded="${d.more}"><span>Дополнительные поля</span><i class="fa-solid fa-chevron-${d.more ? 'up' : 'down'}" aria-hidden="true"></i></button>
+        ${d.more ? MORE.map(field => area(d, field)).join('') : ''}</section>`,
+  });
+}
+
+async function makePersona() {
+  const d = personaDraft;
+  const name = d.name.trim();
+  // имя файла как у самой Таверны: время плюс латиница из имени
+  const id = `${Date.now()}-${name.replace(/[^a-zA-Z0-9]/g, '')}.png`;
+  const { default_user_avatar: fallback } = await import('/script.js');
+  const picture = d.file ? await prepare(d.file) : new File([await (await fetch(fallback)).blob()], 'avatar.png', { type: 'image/png' });
+  const form = new FormData();
+  form.append('avatar', picture);
+  form.append('overwrite_name', id);
+  const res = await fetch('/api/avatars/upload', { method: 'POST', headers: st.ctx().getRequestHeaders({ omitContentType: true }), body: form });
+  if (!res.ok) throw new Error(`сервер не принял картинку (HTTP ${res.status}).`);
+  const personas = await import('/scripts/personas.js');
+  await personas.initPersona(id, name, d.description, d.title.trim());
+  await personas.getUserAvatars(true, id);
+  drop(d);
+  personaDraft = blankPersona();
+  return id;
+}
+
+export function newPersonaPage(_, { redraw, open, close }) {
+  return page({
+    title: 'Новая персона',
+    draft: () => personaDraft,
+    redraw,
+    native: () => close({ drawer: 'PersonaManagement', create: '#create_dummy_persona' }),
+    create: async () => open('persona', await makePersona()),
+    body: d => `<section class="mt-card2 mt-hero">${portrait(d)}</section>
+      <section class="mt-card2">${line(d, 'name', 'Имя')}${line(d, 'title', 'Подпись (только для тебя)', 'без подписи')}</section>
+      <section class="mt-card2">${area(d, ['description', 'Описание', 10])}</section>`,
+  });
+}

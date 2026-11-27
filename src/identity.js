@@ -5,7 +5,7 @@ import { confirmed } from './ui.js';
 const AVATAR_SIDE = 1536;
 
 /** Переводит картинку в PNG и уменьшает: сервер Таверны сам этого не делает, а при отказе чтения молча отвечает «успех». */
-async function prepare(file) {
+export async function prepare(file) {
   const bitmap = await createImageBitmap(file).catch(() => { throw new Error('браузер не прочитал эту картинку.'); });
   const ratio = Math.min(1, AVATAR_SIDE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');

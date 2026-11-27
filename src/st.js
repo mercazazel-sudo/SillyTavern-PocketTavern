@@ -174,6 +174,23 @@ export async function deleteChat(avatar, file) {
   }
 }
 
+/** Скачивает карточку персонажа тем же маршрутом, что и родная кнопка. */
+export async function exportCharacter(avatar, format) {
+  const res = await fetch('/api/characters/export', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ format, avatar_url: avatar }) });
+  if (!res.ok) throw new Error(`сервер не отдал карточку (HTTP ${res.status}).`);
+  const { download } = await import('/scripts/utils.js');
+  download(await res.blob(), avatar.replace(/\.png$/, `.${format}`), format === 'json' ? 'application/json' : 'image/png');
+}
+
+/** Импорт карточек родным разбором Таверны: форматы, теги и замены она решает сама. Возвращает, сколько прибавилось. */
+export async function importCharacters(files) {
+  ensureIdle();
+  const before = ctx().characters.length;
+  const { processDroppedFiles } = await import('/script.js');
+  await processDroppedFiles(files);
+  return ctx().characters.length - before;
+}
+
 export async function openCharacter(avatar, { fresh = false } = {}) {
   await selectByAvatar(avatar);
   if (fresh) {

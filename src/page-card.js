@@ -142,6 +142,8 @@ export function cardPage(avatar, { redraw, open, native, close }) {
             <label class="mt-plain mt-upload">Сменить аватар<input type="file" accept="image/*" data-field="avatar-file"></label>
             <button type="button" class="mt-plain" data-sub="links">Лорбуки</button>
             <button type="button" class="mt-plain" data-sub="native">Родной редактор</button>
+            <button type="button" class="mt-plain" data-sub="export" data-id="png">Экспорт в PNG</button>
+            <button type="button" class="mt-plain" data-sub="export" data-id="json">Экспорт в JSON</button>
           </div>
           ${thumbs.thumbPanel('avatar', ch.avatar, ch.name, framing)}
         </section>
@@ -170,6 +172,11 @@ export function cardPage(avatar, { redraw, open, native, close }) {
       else if (sub === 'thumb-reset') { thumbs.reset('avatar', avatar); redraw(); }
       else if (sub === 'save') { await draft.flush(); if (!draft.changed.size) draft.setStatus('сохранено'); }
       else if (sub === 'links') { await draft.flush(); open('links', avatar); }
+      else if (sub === 'export') {
+        await draft.flush();
+        if (draft.changed.size) throw new Error('сначала нужно сохранить карточку.');
+        await st.exportCharacter(avatar, id);
+      }
       else if (sub === 'native') {
         await draft.flush();
         // иначе отложенный повтор потом перезаписал бы набранное в родной форме
