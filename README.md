@@ -2,7 +2,7 @@
 
 *A mobile interface for SillyTavern: its own screens for chats, characters, lorebooks, personas and extensions. The UI is in Russian.*
 
-Мобильный интерфейс для SillyTavern. Включается на экране уже 700 px (и на телефоне, повёрнутом боком), на ПК ничего не меняет.
+Мобильный интерфейс для SillyTavern. Включается на экране уже 700 px (и на телефоне, повёрнутом боком), на ПК внешний вид не меняет.
 
 ![Главная и Библиотека](docs/01-glavnaya-i-biblioteka.png)
 

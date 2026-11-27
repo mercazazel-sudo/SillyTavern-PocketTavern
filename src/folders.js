@@ -26,6 +26,14 @@ export function setFolder(book, folder) {
   else delete bookFolder[book];
   save();
 }
+/** Книгу переименовали: она остаётся в своей папке. */
+export function renameBook(from, to) {
+  const { bookFolder } = store();
+  if (!Object.hasOwn(bookFolder, from)) return;
+  bookFolder[to] = bookFolder[from];
+  delete bookFolder[from];
+  save();
+}
 export function createFolder(name) {
   const folder = clean(name);
   if (!folder) return '';

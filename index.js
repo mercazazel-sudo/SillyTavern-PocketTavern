@@ -1,9 +1,11 @@
 /**
- * Точка входа. Тема живёт только на узком экране: на ПК расширение ничего не меняет.
+ * Точка входа. Тема живёт только на узком экране: на ПК внешний вид не меняется, там работает лишь перенос
+ * обложки и папки при переименовании лорбука.
  * Для проверки на ПК: адрес Таверны с ?mt=1.
  */
 import { report } from './src/st.js';
 import { startShell } from './src/shell.js';
+import { watchBookRename } from './src/bookrename.js';
 
 // телефон боком шире 700px, поэтому отдельно: сенсорный экран с малой высотой
 const NARROW = '(max-width: 700px), (pointer: coarse) and (max-height: 500px)';
@@ -24,6 +26,9 @@ export async function init() {
       else if (!wanted && stop) { stop(); stop = null; }
     } catch (error) { report('запуск', error); }
   };
+
+  try { watchBookRename(document); }
+  catch (error) { report('следить за переименованием лорбуков', error); }
 
   media.addEventListener('change', sync);
   sync();

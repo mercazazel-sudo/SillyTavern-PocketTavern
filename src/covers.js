@@ -48,6 +48,15 @@ export async function setCover(book, file) {
   await erase(old);
 }
 
+/** Книгу переименовали: файл картинки тот же, меняется только имя в записи. */
+export function renameCover(from, to) {
+  const path = cover(from);
+  if (!path) return;
+  delete store()[from];
+  store()[to] = path;
+  ctx().saveSettingsDebounced();
+}
+
 export async function removeCover(book) {
   const old = cover(book);
   if (!old) return;
