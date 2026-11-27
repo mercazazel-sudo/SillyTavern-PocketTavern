@@ -441,3 +441,12 @@ body.mt-on #mt-page .mt-chat-drop { position: absolute; top: 6px; right: 6px; wi
 body.mt-on #mt-page .mt-chat-drop:active { color: #d9534f; }
 body.mt-on.mt-deleting::after { content: 'Удаляю чат'; position: fixed; inset: 0; z-index: 6000; display: grid; place-items: center;
   background: color-mix(in srgb, var(--mt-bg) 80%, transparent); color: var(--mt-text); font: 400 20px var(--mt-head); }
+
+/* ── строка ввода не вылезает за экран, сколько бы значков ни добавили другие расширения:
+      боковые наборы переносятся в несколько рядов, конверт остаётся крайним снизу ── */
+body.mt-on #sheld, body.mt-on #form_sheld, body.mt-on #send_form, body.mt-on #nonQRFormItems { min-width: 0; box-sizing: border-box; }
+body.mt-on #form_sheld, body.mt-on #send_form, body.mt-on #nonQRFormItems { max-width: 100%; }
+body.mt-on #leftSendForm, body.mt-on #rightSendForm { flex: 0 1 auto; flex-wrap: wrap !important; align-content: flex-end; }
+body.mt-on #leftSendForm { min-width: 44px; max-width: min(92px, 28vw); }
+body.mt-on #rightSendForm { min-width: 50px; max-width: min(100px, 30vw); justify-content: flex-end; }
+body.mt-on #send_textarea { flex: 1 1 0 !important; min-width: 96px; width: auto; }
