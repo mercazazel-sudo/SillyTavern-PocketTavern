@@ -382,3 +382,4 @@ body.mt-on.mt-theme-tech #mt-page :is(.mt-card, .mt-tile, .mt-all) { border-widt
 body.mt-on.mt-nav-top .mt-panel { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 /* конверт и в «Техно» без плашки и рамки */
 body.mt-on.mt-theme-tech #send_but { border: 0; clip-path: none; }
+body.mt-on #clickSlidersTips { padding-right: 30px; box-sizing: border-box; }
