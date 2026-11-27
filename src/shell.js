@@ -12,6 +12,7 @@ import { cardPage } from './page-card.js';
 import { linksPage } from './page-links.js';
 import * as pal from './palettes.js';
 import { startSharp } from './sharp.js';
+import { startThumbs } from './thumbs.js';
 
 
 // родные ящики Таверны: id содержимого → заголовок в нашей шапке
@@ -57,6 +58,8 @@ export function startShell(doc) {
   off.push(() => chatMenu.stop());
   const sharp = startSharp(doc);
   off.push(() => sharp.stop());
+  const frames = startThumbs(doc, sharp.refresh);
+  off.push(() => frames.stop());
 
   const state = { view: st.chatIsOpen() ? 'chat' : 'home', recent: null, recentError: '', activeId: '', query: '', filter: 'all', tab: 'chars', books: null, fresh: false, sheet: '', sub: null, charId: '', folder: '' };
 

@@ -5,6 +5,7 @@
 import * as st from './st.js';
 import * as identity from './identity.js';
 import { ava, esc, options } from './ui.js';
+import * as thumbs from './thumbs.js';
 
 const ROLES = [['system', 'Система'], ['user', 'Пользователь'], ['assistant', 'Ассистент']];
 // поле: подпись, строк в поле, откуда читать, как записать в карточку
@@ -97,6 +98,7 @@ export function cardPage(avatar, { redraw, open, native, close }) {
   let tags = { own: [], other: [] };
   const draft = draftFor(avatar);
   const opened = new Set();   // раскрытые разделы
+  let framing = false;   // раскрыта ли настройка миниатюры
   const index = () => st.ctx().characters.findIndex(ch => ch.avatar === avatar);
   const character = () => st.ctx().characters[index()];
 
@@ -141,6 +143,7 @@ export function cardPage(avatar, { redraw, open, native, close }) {
             <button type="button" class="mt-plain" data-sub="links">Лорбуки</button>
             <button type="button" class="mt-plain" data-sub="native">Родной редактор</button>
           </div>
+          ${thumbs.thumbPanel('avatar', ch.avatar, ch.name, framing)}
         </section>
         <section class="mt-card2">
           <h4>Теги</h4>
@@ -163,6 +166,8 @@ export function cardPage(avatar, { redraw, open, native, close }) {
     async click(el) {
       const { sub, id } = el.dataset;
       if (sub === 'fold') { if (!opened.delete(id)) opened.add(id); redraw(); }
+      else if (sub === 'thumb') { framing = !framing; redraw(); }
+      else if (sub === 'thumb-reset') { thumbs.reset('avatar', avatar); redraw(); }
       else if (sub === 'save') { await draft.flush(); if (!draft.changed.size) draft.setStatus('сохранено'); }
       else if (sub === 'links') { await draft.flush(); open('links', avatar); }
       else if (sub === 'native') {
@@ -175,7 +180,7 @@ export function cardPage(avatar, { redraw, open, native, close }) {
         await draft.flush();
         if (draft.changed.size) throw new Error('сначала нужно сохранить карточку.');
         const renamed = await identity.rename(avatar);
-        if (renamed && renamed !== avatar) { drafts.delete(avatar); open('card', renamed); }
+        if (renamed && renamed !== avatar) { thumbs.move('avatar', avatar, renamed); drafts.delete(avatar); open('card', renamed); }
       }
       else if (sub === 'tag') { await identity.addTag(avatar, document.querySelector('#mt-page [data-field="new-tag"]').value); tags = await identity.tagsOf(avatar); redraw(); }
       else if (sub === 'untag') { await identity.removeTag(avatar, id); tags = await identity.tagsOf(avatar); redraw(); }
@@ -189,7 +194,7 @@ export function cardPage(avatar, { redraw, open, native, close }) {
           if (keep.length) draft.flush();
           throw error;
         }
-        if (gone) { drafts.delete(avatar); close(); }
+        if (gone) { thumbs.reset('avatar', avatar); drafts.delete(avatar); close(); }
       }
       else if (sub === 'add-greeting') { draft.greetings.push(''); draft.touch('greetings'); redraw(); }
       else if (sub === 'drop-greeting') {
@@ -201,6 +206,7 @@ export function cardPage(avatar, { redraw, open, native, close }) {
       }
     },
     input(target) {
+      if (thumbs.thumbInput('avatar', avatar, target)) return;
       if (target.dataset.greeting !== undefined) { draft.greetings[Number(target.dataset.greeting)] = target.value; draft.touch('greetings'); return; }
       const key = target.dataset.field;
       if (!key || target.tagName === 'SELECT' || !FIELDS[key]) return;
@@ -217,6 +223,7 @@ export function cardPage(avatar, { redraw, open, native, close }) {
         if (!file) return;
         await draft.flush();
         if (!await identity.setAvatar(avatar, file)) return;
+        thumbs.reset('avatar', avatar);
         redraw();
         const img = document.querySelector('#mt-page .mt-portrait img');
         if (img) { const src = img.getAttribute('src'); img.src = src.includes('/thumbnail') ? `${src}&t=${Date.now()}` : src.replace('?', `?t=${Date.now()}&`); }

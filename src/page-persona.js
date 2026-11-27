@@ -5,11 +5,13 @@
  */
 import * as st from './st.js';
 import { ava, esc, options, toggle } from './ui.js';
+import { reset, thumbInput, thumbPanel } from './thumbs.js';
 
 export function personaPage(id, { redraw, close }) {
   const power = () => st.ctx().powerUserSettings;
   const data = () => power().persona_descriptions?.[id] ?? {};
   let personas = null;
+  let framing = false;   // раскрыта ли настройка миниатюры
   const isWorn = () => personas?.user_avatar === id;   // живое значение, а не запомненное
   let lastName = power().personas?.[id];
 
@@ -53,6 +55,7 @@ export function personaPage(id, { redraw, close }) {
             <button type="button" data-native="#persona_duplicate_button">Копия</button>
             <button type="button" class="mt-danger" data-native="#persona_delete_button">Удалить</button>
           </div>
+          ${thumbPanel('persona', id, name, framing)}
         </section>
         <section class="mt-card2">
           <label class="mt-block"><span>Подпись (только для тебя)</span><input type="text" class="text_pole" data-field="title" value="${esc(d.title)}" placeholder="без подписи"></label>
@@ -73,11 +76,14 @@ export function personaPage(id, { redraw, close }) {
     async click(el) {
       const { sub, native, index } = el.dataset;
       if (native) await press(native);
+      else if (sub === 'thumb') { framing = !framing; redraw(); }
+      else if (sub === 'thumb-reset') { reset('persona', id); redraw(); }
       else if (sub === 'wear') { await wear(); redraw(); }
       else if (sub === 'open-native') { await wear(); close({ drawer: 'PersonaManagement' }); }
       else if (sub === 'unlink') { ensure().connections.splice(Number(index), 1); save(); redraw(); }
     },
     input(target) {
+      if (thumbInput('persona', id, target)) return;
       const field = target.dataset.field;
       if (field === 'title') { ensure().title = target.value; save(); }
       else if (field === 'description') {

@@ -2,15 +2,23 @@
  * «Убрать блюр с аватарок» (по образцу Колизея): Таверна показывает маленькие копии `/thumbnail`, на крупных портретах
  * они размыты. Пока галочка стоит, адреса в <img> заменяются на оригиналы; при выключении всё возвращается.
  * Выбор хранится на устройстве, файлы и настройки Таверны не меняются.
+ * Картинки с настроенной миниатюрой берутся оригиналом всегда: копия Таверны уже обрезана, двигать в ней нечего.
  */
 import { report } from './st.js';
+import * as thumbs from './thumbs.js';
 
 const KEY = 'mt_sharp';
 const ATTR = 'data-mt-sharp';
 const FOLDERS = { avatar: 'characters', persona: 'User Avatars' };
 
+const isCopy = src => !!src && (src.includes('/thumbnail') || src.startsWith('thumbnail'));
+const framed = src => {
+  const params = new URL(src, location.origin).searchParams;
+  return thumbs.has(params.get('type'), params.get('file'));
+};
+
 function original(src) {
-  if (!src?.includes('/thumbnail') && !src?.startsWith('thumbnail')) return '';
+  if (!isCopy(src)) return '';
   const url = new URL(src, location.origin);
   const folder = FOLDERS[url.searchParams.get('type')];
   const file = url.searchParams.get('file');
@@ -23,12 +31,13 @@ function original(src) {
 
 export function startSharp(doc) {
   let observer = null;
+  const isOn = () => localStorage.getItem(KEY) === '1';
 
   const sharpen = img => {
     try {
       const src = img.getAttribute('src');
       const next = original(src);
-      if (!next) return;
+      if (!next || (!isOn() && !framed(src))) return;
       img.setAttribute(ATTR, src);
       img.setAttribute('src', next);
     } catch (error) { report('чёткие аватарки', error); }
@@ -62,16 +71,18 @@ export function startSharp(doc) {
     }
   };
 
-  const isOn = () => localStorage.getItem(KEY) === '1';
-  if (isOn()) enable();
+  // заново: вернуть копии и перевести на оригиналы только то, что сейчас нужно
+  const refresh = () => { disable(); if (isOn() || thumbs.any()) enable(); };
+  refresh();
 
   return {
     isOn,
+    refresh,
     toggle() {
       const next = !isOn();
       try { localStorage.setItem(KEY, next ? '1' : '0'); }
       catch (error) { report('сохранить галочку', error); }
-      if (next) enable(); else disable();
+      refresh();
     },
     stop: disable,
   };
