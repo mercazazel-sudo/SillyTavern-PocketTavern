@@ -36,6 +36,34 @@ export function chatsPage(avatar, { close, redraw }) {
     }
   };
 
+  const save = async i => {
+    const chat = chats[i];
+    if (!chat) return;
+    const { Popup, POPUP_TYPE, POPUP_RESULT } = st.ctx();
+    const choice = await new Popup('Экспорт чата', POPUP_TYPE.TEXT, '', {
+      okButton: false,
+      cancelButton: 'Отмена',
+      customButtons: [{ text: 'JSONL', result: POPUP_RESULT.CUSTOM1 }, { text: 'Текст', result: POPUP_RESULT.CUSTOM2 }],
+    }).show();
+    const format = choice === POPUP_RESULT.CUSTOM1 ? 'jsonl' : choice === POPUP_RESULT.CUSTOM2 ? 'txt' : '';
+    if (format) await st.exportChat(avatar, chat.file_name, format);
+  };
+  const load = async input => {
+    const files = [...input.files];
+    input.value = '';
+    if (!files.length || page.busy) return;
+    page.busy = true;
+    try {
+      const { added, refused } = await st.importChats(avatar, files);
+      if (added) globalThis.toastr?.success?.(`Импортировано чатов: ${added}`);
+      if (refused.length) globalThis.toastr?.error?.(`Не приняты: ${refused.join(', ')}. Нужен файл чата JSON или JSONL.`);
+    } finally {
+      page.busy = false;
+      await read();
+      redraw();
+    }
+  };
+
   const page = {
     busy: false,   // пока идёт удаление, оболочка не уводит в чат из-за переключения
     title: () => `Чаты: ${character()?.name ?? ''}`,
@@ -47,20 +75,23 @@ export function chatsPage(avatar, { close, redraw }) {
       const cards = chats.map((chat, i) => `<div class="mt-chat-row"><button type="button" class="mt-card mt-chat" data-sub="open" data-index="${i}"${bare(chat.file_name) === current ? ' aria-current="true"' : ''}>
         <div><b>${esc(when(chat.last_mes) || bare(chat.file_name))}</b><p>${esc(plain(chat.mes))}</p>
         <small>сообщений: ${esc(chat.chat_items)} · ${esc(bare(chat.file_name))}</small></div></button>
+        <button type="button" class="mt-chat-save" data-sub="save" data-index="${i}" aria-label="Экспорт чата от ${esc(when(chat.last_mes) || bare(chat.file_name))}"><i class="fa-solid fa-file-export" aria-hidden="true"></i></button>
         <button type="button" class="mt-chat-drop" data-sub="drop" data-index="${i}" aria-label="Удалить чат от ${esc(when(chat.last_mes) || bare(chat.file_name))}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button></div>`).join('');
       return `<div class="mt-chat-head">${ava('avatar', ch.avatar, ch.name)}<b>${esc(ch.name)}</b></div>
         ${cards || '<p class="mt-empty">Чатов с этим персонажем пока нет.</p>'}
-        <button type="button" class="mt-cta" data-sub="new">Новый чат</button>`;
+        <button type="button" class="mt-cta" data-sub="new">Новый чат</button>
+        <label class="mt-plain mt-upload">Импорт чата<input type="file" multiple data-chatfile></label>`;
     },
     async click(el) {
       if (el.dataset.sub === 'open') await st.openChat(avatar, chats[Number(el.dataset.index)].file_name);
       else if (el.dataset.sub === 'new') await st.openCharacter(avatar, { fresh: true });
       else if (el.dataset.sub === 'drop') { await drop(Number(el.dataset.index)); return; }
+      else if (el.dataset.sub === 'save') { await save(Number(el.dataset.index)); return; }
       else return;
       close({ view: 'chat' });
     },
     input() {},
-    change() {},
+    async change(el) { if (el.matches('[data-chatfile]')) await load(el); },
   };
   return page;
 }

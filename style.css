@@ -467,3 +467,16 @@ body.mt-on #mt-page button.mt-tool[data-favonly] { gap: 8px; }
 body.mt-on #mt-page button.mt-tool[data-favonly][aria-pressed="true"] { color: var(--mt-accent); border-color: var(--mt-accent); }
 body.mt-on #mt-page .mt-star svg { width: 24px; height: 24px; }
 body.mt-on #mt-page :is(.mt-star, [data-favonly])[aria-pressed="true"] svg { fill: currentColor; }
+
+/* ── экспорт чата: значок рядом с корзиной ── */
+body.mt-on #mt-page .mt-chat-row .mt-card b { padding-right: 88px; }
+body.mt-on #mt-page .mt-chat-save { position: absolute; top: 6px; right: 50px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--mt-dim); font-size: 16px; }
+body.mt-on #mt-page .mt-chat-save:active { color: var(--mt-accent); }
+
+/* ── огромные аватарки: картинка целиком, у всех одной ширины (от экрана, а не от сообщения), по центру; имя и текст под ней ── */
+body.mt-on.mt-huge-ava #chat .mesAvatarWrapper { position: static; width: 100%; margin: 0 0 8px; align-items: center; }
+body.mt-on.mt-huge-ava #chat .mesAvatarWrapper .avatar { display: block; width: min(46dvw, 100%); height: auto; margin: 0 auto; border-radius: 8px; }
+body.mt-on.mt-huge-ava #chat .mesAvatarWrapper .avatar img { display: block; width: 100%; height: auto; max-height: 75dvh; border-radius: 8px;
+  object-fit: contain !important; transform: none !important; }   /* настройка миниатюры здесь не действует: нужна вся картинка */
+body.mt-on.mt-huge-ava #chat .ch_name { padding-left: 0; }
+body.mt-on.mt-theme-tech.mt-huge-ava #chat .mesAvatarWrapper :is(.avatar, .avatar img) { border-radius: 0 !important; }

@@ -174,6 +174,45 @@ export async function deleteChat(avatar, file) {
   }
 }
 
+/** Скачивает файл чата тем же маршрутом, что и родное окно: jsonl можно загрузить обратно, txt только читать. */
+export async function exportChat(avatar, file, format) {
+  const name = bareName(file);
+  if (ctx().getCurrentChatId() === name) await ctx().saveChat();
+  const res = await fetch('/api/chats/export', { method: 'POST', headers: ctx().getRequestHeaders(),
+    body: JSON.stringify({ is_group: false, avatar_url: avatar, file: `${name}.jsonl`, exportfilename: `${name}.${format}`, format }) });
+  if (!res.ok) throw new Error(`сервер не отдал чат (HTTP ${res.status}).`);
+  const { result } = await res.json();
+  const { download } = await import('/scripts/utils.js');
+  download(result, `${name}.${format}`, format === 'txt' ? 'text/plain' : 'application/octet-stream');
+}
+
+/** Загружает файлы чатов персонажу. Формат разбирает сервер Таверны. Возвращает, сколько чатов прибавилось и какие файлы не приняты. */
+export async function importChats(avatar, files) {
+  const character = ctx().characters.find(ch => ch.avatar === avatar);
+  if (!character) throw new Error('персонаж не найден');
+  // сервер не кладёт чат, пока у персонажа нет папки чатов; её создаёт запрос на чтение чата
+  const ready = await fetch('/api/chats/get', { method: 'POST', headers: ctx().getRequestHeaders(),
+    body: JSON.stringify({ ch_name: character.name, file_name: '', avatar_url: avatar }) });
+  if (!ready.ok) throw new Error(`сервер не готов принять чат (HTTP ${ready.status}).`);
+  let added = 0;
+  const refused = [];
+  for (const file of files) {
+    const format = file.name.split('.').pop().toLowerCase();
+    if (!['json', 'jsonl'].includes(format)) { refused.push(file.name); continue; }
+    const body = new FormData();
+    body.set('avatar', file);
+    body.set('file_type', format);
+    body.set('avatar_url', avatar);
+    body.set('character_name', character.name);
+    body.set('user_name', ctx().name1);
+    const res = await fetch('/api/chats/import', { method: 'POST', headers: ctx().getRequestHeaders({ omitContentType: true }), body });
+    const data = res.ok ? await res.json() : null;   // чужой формат сервер отклоняет ответом 200 с error
+    if (data?.fileNames?.length) added += data.fileNames.length;
+    else refused.push(file.name);
+  }
+  return { added, refused };
+}
+
 /** Скачивает карточку персонажа тем же маршрутом, что и родная кнопка. */
 export async function exportCharacter(avatar, format) {
   const res = await fetch('/api/characters/export', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ format, avatar_url: avatar }) });

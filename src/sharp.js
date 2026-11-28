@@ -8,7 +8,7 @@ import { report } from './st.js';
 import * as thumbs from './thumbs.js';
 
 const KEY = 'mt_sharp';
-export const BIG_AVA_KEY = 'mt_big_ava';   // крупные аватарки в чате: им копии Таверны малы
+export const BIG_AVA_KEY = 'mt_big_ava';   // крупные и огромные аватарки в чате: им копии Таверны малы
 const ATTR = 'data-mt-sharp';
 const FOLDERS = { avatar: 'characters', persona: 'User Avatars' };
 
@@ -33,7 +33,7 @@ function original(src) {
 export function startSharp(doc) {
   let observer = null;
   const isOn = () => localStorage.getItem(KEY) === '1';
-  const big = () => localStorage.getItem(BIG_AVA_KEY) === '1';
+  const big = () => ['1', '2'].includes(localStorage.getItem(BIG_AVA_KEY));
 
   const sharpen = img => {
     try {
