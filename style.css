@@ -82,9 +82,6 @@ body.mt-on .mt-tile small { color: var(--mt-accent); }
 body.mt-on #mt-page .mt-tile[data-book] b { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; font-size: 16px; }
 body.mt-on #mt-page .mt-tile[aria-pressed="true"] { border-color: var(--mt-accent); }
 body.mt-on #mt-page .mt-search { width: 100%; height: 46px; margin: 0 0 10px; padding: 0 12px; font-size: 17px; background: var(--mt-panel); }
-body.mt-on .mt-chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; }
-body.mt-on #mt-page .mt-chips button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--mt-line); border-radius: 6px; }
-body.mt-on #mt-page .mt-chips button[aria-pressed="true"] { border-color: var(--mt-accent); color: var(--mt-accent); }
 body.mt-on .mt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 body.mt-on #mt-page .mt-tile { min-width: 0; padding: 14px 8px; text-align: center; }
 body.mt-on .mt-tile .mt-ava { width: 76px; height: 76px; margin: 0 auto 8px; font-size: 30px; }
@@ -111,7 +108,6 @@ body.mt-on #mt-wall b { background: var(--mt-bg); }
 /* заголовки лежат прямо на фоне: подложка, чтобы читались на любой картинке */
 body.mt-on #mt-page .mt-label, body.mt-on #mt-page .mt-empty { width: fit-content; padding: 1px 8px; background: var(--mt-panel); border-radius: 4px; }
 body.mt-on #mt-page .mt-label { margin-left: 0; }
-body.mt-on #mt-page .mt-chips button { background: var(--mt-panel); }
 
 /* лист «Фон»: без затемнения, чтобы видеть, что меняется */
 body.mt-on #mt-sheet[data-kind="bg"] { background: transparent; }
@@ -362,7 +358,7 @@ body.mt-on.mt-theme-tech #chat .mes { border-width: 0 0 0 3px; border-left-color
 body.mt-on.mt-theme-tech :is(.mt-persona, .mt-card2) { border-width: 0 0 0 3px; border-left-color: var(--mt-accent); }
 body.mt-on.mt-theme-tech :is(.mt-ava, .mt-portrait .mt-ava, .mt-dot) { border-radius: 0; }
 body.mt-on.mt-theme-tech #chat .mesAvatarWrapper :is(.avatar, .avatar img) { border-radius: 0 !important; }
-body.mt-on.mt-theme-tech :is(.text_pole, textarea, select, input, .mt-chips button, .mt-tabs, .mt-plain, .mt-modes button, .mt-badge, .mt-label, .mt-pal-add, .mt-actions button, .mt-tags button, .mt-link button),
+body.mt-on.mt-theme-tech :is(.text_pole, textarea, select, input, .mt-tabs, .mt-plain, .mt-modes button, .mt-badge, .mt-label, .mt-pal-add, .mt-actions button, .mt-tags button, .mt-link button),
 body.mt-on.mt-theme-tech .mt-swatch > span, body.mt-on.mt-theme-tech .mt-swatch i, body.mt-on.mt-theme-tech .drawer-content :is(.menu_button, .inline-drawer-header, .standoutHeader) { border-radius: 0 !important; }
 body.mt-on.mt-theme-tech :is(.mt-panel, #options) { border-radius: 0 !important; }
 body.mt-on.mt-theme-tech :is(.mt-toggle, .mt-toggle::after, .mt-grip) { border-radius: 0; }
@@ -464,7 +460,10 @@ body.mt-on .mt-cell { position: relative; display: grid; min-width: 0; }
 body.mt-on #mt-page .mt-star { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; font-size: 20px; color: var(--mt-dim); }
 body.mt-on #mt-page .mt-star[aria-pressed="true"] { color: var(--mt-accent); }
 body.mt-on #mt-page button.mt-tool[data-favonly] { gap: 8px; }
-body.mt-on #mt-page button.mt-tool[data-favonly][aria-pressed="true"] { color: var(--mt-accent); border-color: var(--mt-accent); }
+body.mt-on #mt-page button.mt-tool:is([data-favonly], [data-activeonly])[aria-pressed="true"] { color: var(--mt-accent); border-color: var(--mt-accent); }
+/* лорбуки: три кнопки в одну строку, папка с плюсом узкая */
+body.mt-on .mt-tools.mt-lorebar { grid-template-columns: 1fr 1fr auto; }
+body.mt-on #mt-page .mt-lorebar [data-act="folder-new"] { min-width: 72px; gap: 6px; }
 body.mt-on #mt-page .mt-star svg { width: 24px; height: 24px; }
 body.mt-on #mt-page :is(.mt-star, [data-favonly])[aria-pressed="true"] svg { fill: currentColor; }
 

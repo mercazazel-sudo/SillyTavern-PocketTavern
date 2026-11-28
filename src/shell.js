@@ -96,6 +96,15 @@ export function startShell(doc) {
   const openDrawerId = () => Object.keys(DRAWERS).find(id => doc.getElementById(id)?.classList.contains('openDrawer'));
   const toggleDrawer = id => $(doc.getElementById(id)).closest('.drawer').children('.drawer-toggle').trigger('click');
   const closeDrawers = () => { const id = openDrawerId(); if (id) toggleDrawer(id); };
+  // ящик, открытый из листа меню, по «назад» возвращает в этот лист
+  let drawerFrom = null;   // { id, sheet }
+  const showSheet = name => { state.sheet = name; renderSheet(); renderNav(); renderTop(); };
+  const leaveDrawer = () => {
+    const to = drawerFrom?.id === openDrawerId() ? drawerFrom.sheet : '';
+    drawerFrom = null;
+    closeDrawers();
+    if (to) showSheet(to);
+  };
 
   // ── шапка и нижняя панель ──
   const currentPersona = () => {
@@ -208,14 +217,10 @@ export function startShell(doc) {
   const peopleHtml = () => {
     const tabs = state.fresh ? '' : `<div class="mt-tabs" role="tablist">${Object.entries(TABS)
       .map(([key, tab]) => `<button type="button" role="tab" data-tab="${key}" aria-selected="${state.tab === key}">${tab.label}</button>`).join('')}</div>`;
-    const chips = {
-      chars: [],
-      lore: [['all', 'Все'], ['active', 'Включённые']],
-      personas: [],
-    }[state.tab];
     const folderTools = !state.folder
-      ? `<div class="mt-tools"><label class="mt-tool">Импорт<input type="file" data-import accept=".json,.lorebook,.png"></label>
-          <button type="button" class="mt-tool" data-act="folder-new">Новая папка</button></div>`
+      ? `<div class="mt-tools mt-lorebar"><label class="mt-tool">Импорт<input type="file" data-import accept=".json,.lorebook,.png"></label>
+          <button type="button" class="mt-tool" data-activeonly aria-pressed="${state.filter === 'active'}">Включённые</button>
+          <button type="button" class="mt-tool" data-act="folder-new" aria-label="Новая папка"><i class="fa-solid fa-folder" aria-hidden="true"></i>+</button></div>`
       : `<div class="mt-crumb"><button type="button" class="mt-tool" data-act="folder-close">${svg('back')}Все лорбуки</button><b>${esc(state.folder)}</b></div>
          <div class="mt-tools"><button type="button" class="mt-tool" data-act="folder-books">Добавить книги</button>
           <label class="mt-tool">Импорт<input type="file" data-import accept=".json,.lorebook,.png"></label>
@@ -226,7 +231,6 @@ export function startShell(doc) {
       ? `<div class="mt-tools">${state.fresh ? '' : '<label class="mt-tool">Импорт персонажей<input type="file" multiple data-import-char accept=".png,.json,.yaml,.yml,.charx,.byaf"></label>'}
           <button type="button" class="mt-tool" data-favonly aria-pressed="${state.filter === 'fav'}">${STAR}Избранные</button></div>` : '';
     return `${tabs}${state.tab === 'lore' ? folderTools : charTools}<input type="search" class="mt-search text_pole" aria-label="Поиск" placeholder="Поиск по имени" value="${esc(state.query)}">
-      ${chips.length ? `<div class="mt-chips">${chips.map(([key, label]) => `<button type="button" data-filter="${key}" aria-pressed="${state.filter === key}">${label}</button>`).join('')}</div>` : ''}
       <div class="mt-grid">${tiles()}</div>`;
   };
 
@@ -341,8 +345,8 @@ export function startShell(doc) {
   const openSub = (kind, key) => st.attempt('открыть страницу', async () => {
     const from = state.view;
     const tab = { newchar: 'chars', newpersona: 'personas', lore: 'lore', persona: 'personas', ext: '', chats: from === 'home' ? '' : 'chars', card: 'chars', links: from === 'chat' ? '' : 'chars' }[kind];
-    // куда уходим со страницы: в свою вкладку библиотеки, а из расширений — на главную
-    const back = ['links', 'ext'].includes(kind) && from === 'chat' ? 'chat' : '';
+    // куда уходим со страницы: в свою вкладку библиотеки, а из расширений — туда, откуда открыли меню
+    const back = ['links', 'ext'].includes(kind) && from === 'chat' ? 'chat' : kind === 'ext' && from === 'people' ? 'people' : '';
     const close = ({ drawer, view, create } = {}) => {
       if (view || back) go(view || back); else if (tab) go('people', { tab }); else go('home');
       if (drawer) toggleDrawer(drawer);
@@ -387,7 +391,7 @@ export function startShell(doc) {
 
 
   const actions = {
-    'close-drawer': () => { closeDrawers(); },
+    'close-drawer': () => { leaveDrawer(); },
     'leave-chat': () => go('home'),
     'persona-sheet': () => { state.sheet = state.sheet === 'persona' ? '' : 'persona'; renderSheet(); },
     'chatmenu-setup': () => { state.sheet = 'chatmenu'; renderSheet(); },
@@ -407,7 +411,7 @@ export function startShell(doc) {
     'all-personas': () => go('people', { tab: 'personas' }),
     'folder-new': () => st.attempt('создать папку', async () => {
       const name = shelf.createFolder(await st.ctx().Popup.show.input('Новая папка', 'Название'));
-      if (name) { state.folder = name; redrawPeople(); }
+      if (name) { Object.assign(state, { folder: name, filter: 'all' }); redrawPeople(); }
     }),
     'folder-close': () => { state.folder = ''; redrawPeople(); },
     'folder-books': () => { state.sheet = 'folder'; renderSheet(); },
@@ -422,7 +426,12 @@ export function startShell(doc) {
       redrawPeople();
     }),
     'extensions': () => openSub('ext'),
-    'sub-back': () => { if (!state.sub.back?.()) state.sub.exit(); },
+    'sub-back': () => {
+      if (state.sub.back?.()) return;
+      const fromMenu = state.sub.kind === 'ext';
+      state.sub.exit();
+      if (fromMenu) showSheet('menu');
+    },
     'new-chat': () => go('people', { fresh: true }),
     'palette': () => { state.sheet = 'palette'; renderSheet(); },
     'menu': () => { state.sheet = 'menu'; renderSheet(); },
@@ -473,7 +482,7 @@ export function startShell(doc) {
     else if (d.nav === 'chat') showChat();
     else if (d.nav) { state.folder = ''; go(d.nav); }
     else if (d.act) actions[d.act]?.(el);
-    else if (d.drawer) { state.sub?.flush?.(); closeDrawers(); state.sheet = ''; renderSheet(); toggleDrawer(d.drawer); }
+    else if (d.drawer) { state.sub?.flush?.(); closeDrawers(); drawerFrom = { id: d.drawer, sheet: state.sheet }; state.sheet = ''; renderSheet(); toggleDrawer(d.drawer); }
     else if (d.theme) { pal.setTheme(d.theme); renderSheet(); }
     else if (d.navpos) {
       localStorage.setItem(NAV_KEY, d.navpos);
@@ -519,7 +528,7 @@ export function startShell(doc) {
       renderSheet();
       sheet.querySelector('.mt-panel').scrollTop = at;
     }
-    else if (d.filter) { state.filter = d.filter; page.innerHTML = peopleHtml(); }
+    else if (d.activeonly !== undefined) { state.filter = state.filter === 'active' ? 'all' : 'active'; redrawPeople(); }
     else if (d.char) {
       state.charId = d.char;
       if (state.fresh) characterAction('new');
@@ -591,6 +600,7 @@ export function startShell(doc) {
     renderTop();
     const open = !!openDrawerId();
     body.classList.toggle('mt-drawer', open);
+    if (!open) drawerFrom = null;   // закрыли чем-то другим: память о меню не нужна
     if (wasOpen && !open && state.view === 'people') loadLibrary();   // в ящике могли создать или изменить
     if (wasOpen && !open && state.view === 'sub' && state.sub.kind === 'lore') st.attempt('перечитать лорбук', () => state.sub.refresh());
     wasOpen = open;
@@ -670,7 +680,7 @@ export function startShell(doc) {
       else state.sheet = SHEET_BACK[state.sheet] ?? '';
       renderSheet(); renderNav(); renderTop();
     }
-    else if (openDrawerId()) closeDrawers();
+    else if (openDrawerId()) leaveDrawer();
     else if (editing()) st.attempt('закрыть правку', () => leaveEdit(editing()));
     else if (nativeLayer()) $(nativeLayer()).trigger('click');
     else if (state.view === 'sub') actions['sub-back']();

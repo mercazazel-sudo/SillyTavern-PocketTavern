@@ -2,6 +2,7 @@
  * Свой редактор карточки персонажа. Записываются только изменённые поля (merge-attributes), чат не переключается.
  * Имя, аватар, теги и редкие настройки остаются за родным редактором.
  */
+import { renew } from './sharp.js';
 import * as st from './st.js';
 import * as identity from './identity.js';
 import { ava, esc, options } from './ui.js';
@@ -232,8 +233,7 @@ export function cardPage(avatar, { redraw, open, native, close }) {
         if (!await identity.setAvatar(avatar, file)) return;
         thumbs.reset('avatar', avatar);
         redraw();
-        const img = document.querySelector('#mt-page .mt-portrait img');
-        if (img) { const src = img.getAttribute('src'); img.src = src.includes('/thumbnail') ? `${src}&t=${Date.now()}` : src.replace('?', `?t=${Date.now()}&`); }
+        renew('avatar', avatar);
         return;
       }
       if (target.dataset.field !== 'role') return;
